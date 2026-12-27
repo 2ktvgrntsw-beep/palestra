@@ -16,6 +16,8 @@
   `t`: `bil` bilanciere, `man` manubri, `car` carrucola, `land` landmine, `zav` zavorra, `cl` corpo libero, `ela` elastico. `m`: muscolo = 1 diretto, 0,5 in aiuto. `cicli`: `d` dispari, `p` pari.
 - `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`; `fine` nullo = seduta aperta.
+- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo.
+- La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda.
 - `test.<data>`, `misure.<data>`.
 - File importabili: `{"app":"palestra","tipo":"scheda"|"backup", ...}`.
 
