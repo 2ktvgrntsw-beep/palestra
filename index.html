@@ -61,6 +61,8 @@ input,select{min-height:44px;font-size:16px;background:var(--bg);border:1px soli
 .rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}.rpe [aria-pressed=true]{background:var(--ink);color:#15181b}
 .sug{background:#33261c;border-radius:10px;padding:10px 12px;margin:0 0 10px}.avv{background:#3d2420;border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .w{width:100%}
+.dis{display:flex;align-items:center;gap:6px;margin:-6px 0 -10px;font-size:14px;min-height:44px}.dis .pz{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px}.dis b{min-width:30px;padding:5px 7px;border-radius:6px;background:var(--ink);color:#15181b;font:600 18px/1 "Barlow Condensed",sans-serif;text-align:center}.dis button{flex:none}
+.cop{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 14px}.cop button{font-weight:500;line-height:1.2;padding:8px 4px}.cop button.si{background:var(--ink);color:#15181b}
 @media(max-width:859px){.fig.mini{margin:0 0 6px}.fig.mini svg{width:min(19vw,120px)}}
 @media(max-width:560px){.due.serie{grid-template-columns:minmax(0,1fr)!important}.passo{grid-template-columns:76px minmax(0,1fr) 76px}}
 @media(min-width:860px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cols>:first-child{position:sticky;top:10px;align-self:start}.fig svg{width:210px}}
@@ -100,13 +102,22 @@ const $=i=>document.getElementById(i),app=$('app');
 /*CORE regole di progressione, provate da test/progressione.js*/
 const nf=(x,d=1)=>Number(x).toLocaleString('it-IT',{maximumFractionDigits:d});
 const car=(e,kg)=>e.t=='ela'?'elastico medio':e.t=='cl'&&!kg?'corpo libero':e.t=='zav'?(kg?'+'+nf(kg)+' kg':'corpo libero'):e.t=='man'?'2 × '+nf(kg)+' kg':nf(kg)+' kg';
-function prossimo(e,kg,man){if(e.t=='man')return man.find(m=>m>kg)??kg;return e.t=='cl'||e.t=='ela'?kg:kg+2.5}
+// Dischi: {peso: coppie}. Per ogni carico possibile su un lato, la combinazione con meno dischi (chiavi in centesimi di kg).
+function combina(dischi){let M=new Map([[0,[]]]);
+  for(const d of Object.keys(dischi).map(Number).sort((a,b)=>b-a)){const N=new Map(M);for(const[k,v]of M)for(let i=1;i<=dischi[d];i++){const q=k+Math.round(d*100)*i,w=[...v,...Array(i).fill(d)];if(!N.has(q)||N.get(q).length>w.length)N.set(q,w)}M=N}return M}
+const totali=(asta,C)=>[...C.keys()].map(k=>asta+k/50).sort((a,b)=>a-b);
+const vicino=(V,kg)=>V.reduce((a,b)=>Math.abs(b-kg)<Math.abs(a-kg)?b:a);
+// V: carichi possibili in ordine. Sempre per i manubri; per il bilanciere solo se i dischi sono impostati, altrimenti passi da 2,5 kg.
+const aLista=(e,V)=>e.t=='man'||e.t=='bil'&&!!V?.length;
+function prossimo(e,kg,man){if(aLista(e,man))return man.find(m=>m>kg)??kg;return e.t=='cl'||e.t=='ela'?kg:kg+2.5}
 // Scarico di circa il 10%, almeno un passo; se non si può scendere resta lo stesso carico.
-function scarica(e,kg,man){if(e.t=='man')return man.filter(m=>m<kg).pop()??kg;if(e.t=='cl'||e.t=='ela')return kg;const k=Math.min(Math.round(kg*.9/2.5)*2.5,kg-2.5);return k>0||(e.t=='zav'&&k==0)?k:kg}
+function scarica(e,kg,man){if(e.t=='man')return man.filter(m=>m<kg).pop()??kg;if(aLista(e,man)){const q=man.filter(m=>m<kg);return q.length?vicino(q,kg*.9):kg}if(e.t=='cl'||e.t=='ela')return kg;const k=Math.min(Math.round(kg*.9/2.5)*2.5,kg-2.5);return k>0||(e.t=='zav'&&k==0)?k:kg}
 // Stallo: al carico più alto della seduta la serie peggiore è sotto il minimo.
 const sotto=(e,L,kg)=>{const P=L.filter(x=>x.kg==kg);return!!P.length&&Math.max(...L.map(x=>x.kg))==kg&&Math.min(...P.map(x=>x.r))<Math.min(e.lo,e.da||e.lo)};
 // L: serie dell'ultima seduta nel blocco, prec: serie di quella prima.
-function proponi(e,del,L,man,prec=[]){
+function proponi(e,del,L,man,prec){const p=calcola(e,del,L,man,prec);
+  if(e.t=='bil'&&aLista(e,man)&&!man.includes(p.kg)){const k=vicino(man,p.kg);if(!del)p.why+=' '+nf(p.kg)+' kg non si montano con i tuoi dischi: usa '+nf(k)+'.';p.kg=k}return p}
+function calcola(e,del,L,man,prec=[]){
   const kg=L.length?Math.max(...L.map(x=>x.kg)):e.kg;
   if(del){let k=kg*.625;k=e.t=='man'?(man.filter(m=>m<=kg*.67).pop()??kg):e.t=='zav'||e.t=='cl'||e.t=='ela'?0:Math.max(Math.round(k/2.5)*2.5,2.5);
     return{kg:k,r:e.lo,rpe:6,why:'Deload: 60-65% del carico, metà delle serie, niente oltre RPE 6.'}}
@@ -119,7 +130,7 @@ function proponi(e,del,L,man,prec=[]){
   if(mx>cap)return{...base,r:Math.max(e.lo,min),why:v+'Oltre l’RPE previsto: ripeti lo stesso carico.'};
   if(e.fermo)return{...base,r:min>=e.hi?e.hi:mx<=7?min+1:min,why:v+(min>=e.hi?'Sei al volume previsto: resta qui.':mx<=7?'Aggiungi una ripetizione.':'Sali solo quando escono a RPE 7.')};
   const n=prossimo(e,kg,man);
-  if(mx<=6&&cap>7&&n>kg){const k=e.t=='man'?n:Math.max(n,Math.round(kg*1.1/2.5)*2.5);return{...base,kg:k,r:e.lo,why:v+'Troppo leggero: sali di circa il 10%.'}}
+  if(mx<=6&&cap>7&&n>kg){const k=e.t=='man'?n:Math.max(n,aLista(e,man)?vicino(man,kg*1.1):Math.round(kg*1.1/2.5)*2.5);return{...base,kg:k,r:e.lo,why:v+'Troppo leggero: sali di circa il 10%.'}}
   if(min>=top)return n>kg?{...base,kg:n,r:e.lo,why:v+'Range chiuso: sali a '+car(e,n)+' e riparti dal basso.'}:{...base,r:min,why:v+'Range chiuso e carico al massimo: chiedi una variante più dura.'};
   return{...base,r:min+piu>top?top:min+piu,why:v+'Aggiungi '+(piu==1?'una ripetizione':'5 secondi')+' per serie.'}}
 /*END*/
@@ -129,7 +140,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.5',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.6',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -165,10 +176,22 @@ const RIR=x=>'RPE '+nf(x)+': '+(x>=10?'non ne avevi più':'ne avevi ancora '+nf(
 const sr=e=>e.rpe[0]==e.rpe[1]?e.rpe[0]:e.rpe.join('-');
 const rec=s=>s>=60&&s%60==0?s/60+' min':s+' s';
 
+/* --- bilanciere e dischi: stato.attrezzi {bar, ez, dischi:{peso:coppie}, usa:{id esercizio:'bar'|'ez'}} --- */
+const PESI=[25,20,15,10,5,2.5,2,1.25,1,.5],attr=()=>tutti('stato').attrezzi||{},conDischi=()=>attr().bar>0&&Object.values(attr().dischi||{}).some(n=>n>0);
+const qualeAsta=e=>attr().ez>0?attr().usa?.[e.id]||(/\bez\b/i.test(e.n)?'ez':'bar'):'bar',asta=e=>attr()[qualeAsta(e)];
+const salvaAste=()=>{const n=i=>Math.max(0,parseFloat($(i).value)||0);salva('stato/attrezzi',{...attr(),bar:n('ab'),ez:n('ae')})};
+function testoAste(){if(!conDischi())return'Finché mancano bilanciere e dischi, i carichi salgono di 2,5 kg alla volta.';
+  const f=(n,a)=>{const V=totali(a,combo());return n+': da '+nf(V[0])+' a '+nf(V[V.length-1])+' kg'};return f('Bilanciere',attr().bar)+(attr().ez>0?'. '+f('EZ',attr().ez):'')+'. I carichi proposti sono solo quelli che puoi montare.'}
+let memo={};const combo=()=>{const k=JSON.stringify(attr().dischi);if(memo.k!=k)memo={k,c:combina(attr().dischi)};return memo.c};
+const carichi=e=>e.t=='man'?piano().manubri:e.t=='bil'&&conDischi()?totali(asta(e),combo()):null;
+function dischi(e,kg){if(!conDischi())return'<span class="dim">Imposta bilanciere e dischi in Scheda per vedere cosa montare.</span>';
+  const a=asta(e),c=combo().get(Math.round((kg-a)*50));if(c)return c.length?'<span class="dim">Per lato</span> '+c.map(d=>`<b>${nf(d,2)}</b>`).join(''):'<span class="dim">Asta vuota</span>';
+  const V=carichi(e),giu=V.filter(x=>x<kg).pop(),su=V.find(x=>x>kg);return`<span style="color:var(--bad)">Non si monta. Più vicini: ${[giu,su].filter(x=>x!=null).map(x=>nf(x)).join(' o ')} kg</span>`}
+
 /* --- progressione --- */
 // Contano solo le sedute del blocco in corso: in un blocco nuovo si parte dai carichi della scheda.
 function sugg(e,del,sid){const S=sedute(),bl=s=>s?.blocco||2,b=bl(S.find(s=>s.id==sid)||st()),F=S.filter(s=>!s.deload&&s.serie?.[e.id]?.length&&s.id!=sid&&s.fine),Q=F.filter(s=>bl(s)==b),u=F[F.length-1];
-  const p=proponi(e,del,Q[Q.length-1]?.serie[e.id]||[],piano().manubri,Q[Q.length-2]?.serie[e.id]);
+  const p=proponi(e,del,Q[Q.length-1]?.serie[e.id]||[],carichi(e),Q[Q.length-2]?.serie[e.id]);
   if(!del&&!Q.length&&u)p.why='Blocco nuovo: riparti dal carico della scheda. Nel blocco precedente eri a '+car(e,Math.max(...u.serie[e.id].map(x=>x.kg)))+'.';return p}
 
 /* --- figura --- */
@@ -194,7 +217,7 @@ const catalogo=()=>Object.fromEntries('ABC'.split('').flatMap(x=>piano().sedute[
 const appenaChiusa=()=>{const s=ui.fatta&&!aperta()&&tutti('sedute')[ui.fatta];return s&&s.fine&&Date.now()-s.fine<216e5&&(s.blocco||2)==(st().blocco||2)?s:null};
 function vFatta(s){const GR=gruppi(lista(s.tipo,s.ciclo,s.inv)),N=sigle(GR),es=GR.flat(),fatti=es.filter(e=>s.serie[e.id]?.length),n=Object.values(s.serie).flat().length,S=st(),poi=s.ciclo+1,fine=poi>piano().cicli+1,del=isDel(poi),salt=es.length-fatti.length;
   const riga=e=>{const L=s.serie[e.id],kg=Math.max(...L.map(x=>x.kg)),min=Math.min(...L.filter(x=>x.kg==kg).map(x=>x.r)),g=sugg(e,del),su=!del&&(g.kg>kg||g.kg==kg&&g.r>min),u=e.u=='s'?' s':'';
-    return`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${N[e.id]}</i>${esc(e.n)}</b><br><span>${esc(car(e,kg))}: ${L.map(x=>nf(x.r)+u+(x.kg==kg?'':' ('+nf(x.kg)+' kg)')).join(', ')}</span>${fine?'':`<br><span style="color:var(${del||!su?'--dim':'--ok'})">${del?'Deload':g.kg>kg?'Sali a':g.kg<kg?'Scarica a':su?'Punta a':'Ripeti'} ${esc(car(e,g.kg))} × ${nf(g.r)}${u}</span>`}</div>`};
+    return`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${N[e.id]}</i>${esc(e.n)}</b><br><span>${esc(car(e,kg))}: ${L.map(x=>nf(x.r)+u+(x.kg==kg?'':' ('+nf(x.kg)+' kg)')).join(', ')}</span>${fine?'':`<br><span style="color:var(${del||!su?'--dim':'--ok'})">${del?'Deload':g.kg>kg?'Sali a':g.kg<kg?'Scendi a':su?'Punta a':'Ripeti'} ${esc(car(e,g.kg))} × ${nf(g.r)}${u}</span>`}</div>`};
   return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${n==1?'1 serie':n+' serie'} in ${Math.round((s.fine-s.inizio)/6e4)} min${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>
   <button class="hot w" id="visto" style="margin:4px 0 14px">Vai alla seduta ${S.prossima}</button><div class="card"><h3>${fine?'Cosa hai fatto':'Fatto oggi e prossima volta'}</h3>${fatti.map(riga).join('')}</div><p class="dim">Prossima: seduta ${S.prossima}. ${esc(nomeCiclo(S.ciclo))}.</p>`}
 
@@ -222,7 +245,7 @@ function vOggi(){
       if(!c.del&&L&&L.rpe<=6&&e.rpe[1]>7&&!senza)h+=`<p class="sug">Serie a RPE ${nf(L.rpe)}: aggiungi il 10-20% già dalla prossima.</p>`;
       if(L&&L.rpe>(c.del?6:e.rpe[1]))h+=`<p class="avv">RPE ${nf(L.rpe)}, sopra il previsto: abbassa il carico o fermati prima.</p>`;
       const ps=(k,l,val,s)=>`<div><label for="${k}-${e.id}">${l}</label><div class="passo"><button id="${k}m-${e.id}" data-passo="${e.id}|${k}|-1" aria-label="Meno">−</button><input id="${k}-${e.id}" data-campo="${e.id}|${k}" type="number" inputmode="decimal" step="${s}" min="0" value="${val}"><button id="${k}p-${e.id}" data-passo="${e.id}|${k}|1" aria-label="Più">+</button></div></div>`;
-      h+=`<div class="due serie" ${senza?'style="grid-template-columns:minmax(0,1fr)"':''}>${senza?'':ps('kg',e.t=='man'?'Kg per manubrio':e.t=='zav'?'Zavorra, kg':'Kg',kg,.25)}${ps('r',e.u=='s'?'Secondi':'Ripetizioni'+(e.lato?' '+esc(e.lato):''),r,1)}</div>
+      h+=`<div class="due serie" ${senza?'style="grid-template-columns:minmax(0,1fr)"':''}>${senza?'':ps('kg',e.t=='man'?'Kg per manubrio':e.t=='zav'?'Zavorra, kg':'Kg',kg,.25)}${e.t=='bil'?`<div class="dis"><span class="pz" id="di-${e.id}">${dischi(e,+kg||0)}</span>${conDischi()&&attr().ez>0?`<button id="as-${e.id}" data-asta="${e.id}" aria-label="Cambia asta">${qualeAsta(e)=='ez'?'EZ':'Bilanciere'} ${nf(asta(e))} kg ⇄</button>`:''}</div>`:''}${ps('r',e.u=='s'?'Secondi':'Ripetizioni'+(e.lato?' '+esc(e.lato):''),r,1)}</div>
       <span class="lab" id="rir-${e.id}">${e.u=='s'?'RPE: quanto eri vicino al limite':RIR(rp)}</span><div class="rpe">${[6,7,8,9,10].map(x=>`<button id="rp${x}-${e.id}" data-rpe="${e.id}|${x}" aria-pressed="${rp==x}">${x}</button>`).join('')}</div>
       <button class="hot w" id="reg-${e.id}" data-reg="${e.id}">${ed!=null?'Salva la serie '+(ed+1):S.length>=n?'Aggiungi una serie extra':'Registra '+(ss?N[e.id]+', ':'')+'serie '+(S.length+1)}</button>`;
       if(ss&&ed==null){const f2=x=>f(x)+(x==e),nx=tocca(g_,f2,c.del),dopo=nx&&g_.indexOf(nx)>g_.indexOf(e),rc=dopo?e.rec:e.rec||recG(g_);h+=`<p class="poi">${dopo&&!rc?'Poi subito '+N[nx.id]+', '+esc(nx.n)+', senza recupero.':(rc?'Poi recupero '+esc((e.rec&&e.rt)||rec(rc)):'Poi')+(nx?(rc?' e ':' ')+(dopo?'passi a ':'torni a ')+N[nx.id]+'.':rc?', superserie finita.':' la superserie è finita.')}</p>`}
@@ -286,6 +309,9 @@ function vScheda(){const p=piano(),S=st(),x=ui.sed,GS=gruppi(p.sedute[x].es),NS=
     return g.length>1?`<div class="ss" style="margin:10px 0"><header><h3>Superserie</h3><p class="dim">${giroTxt(g,NS)}${ssNota(g)?' '+ssNota(g):''}</p></header><div style="padding:0 14px">${r}</div></div>`:r}).join('')}</div></div>
   <div><h2 style="margin-top:14px">Regole</h2>${p.testi.map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}
   <h2>A che punto sei</h2><form class="card" id="fs"><div class="due"><div><label for="sci">Ciclo</label><select id="sci">${Array.from({length:Math.max(p.cicli+2,S.ciclo+1)},(_,i)=>`<option value="${i}" ${i==S.ciclo?'selected':''}>${esc(nomeCiclo(i))}</option>`).join('')}</select></div><div><label for="spr">Prossima seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div></div><button class="w">Aggiorna</button></form>
+  <h2>Bilanciere e dischi</h2><form class="card" id="fa"><div class="due"><div><label for="ab">Bilanciere, kg</label><input id="ab" type="number" step="0.5" min="0" inputmode="decimal" value="${attr().bar||''}"></div><div><label for="ae">Asta EZ, kg</label><input id="ae" type="number" step="0.5" min="0" inputmode="decimal" value="${attr().ez||''}"></div></div>
+  <span class="lab">Dischi: ogni tocco aggiunge una coppia, dopo quattro si riparte da zero</span><div class="cop">${PESI.map(d=>{const n=attr().dischi?.[d]||0;return`<button type="button" id="dk${String(d).replace('.','_')}" class="${n?'si':''}" data-disco="${d}"><b>${nf(d,2)} kg</b><br><small>${n?n*2+' dischi':'nessuno'}</small></button>`}).join('')}</div>
+  <p class="dim" id="ta" style="margin:0">${testoAste()}</p></form>
   <h2>I tuoi dati</h2><p class="dim">Restano solo su questo dispositivo. ${ultimoB()?'Ultimo backup '+dt(ultimoB())+(daSalvare()?', '+daSalvare()+(daSalvare()==1?' seduta':' sedute')+' da salvare':', tutto salvato')+'.':'Nessun backup fatto da qui.'} Fallo anche prima di cambiare telefono.</p><div class="row"><button class="w hot" id="file">Salva backup</button><button class="w" id="backup">Copia dati per Claude</button><button class="w" id="imp">Importa scheda o backup</button></div><p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
 
 /* --- disegno e azioni --- */
@@ -326,9 +352,11 @@ app.addEventListener('click',ev=>{
   else if(D.ed){const[i,n]=D.ed.split('|');ui.aperto=i;ui.D[i]=ui.D[i]?.ed==+n?{}:{ed:+n}}
   else if(D.ann)delete ui.D[D.ann];
   else if(D.passo){const[i,k,s]=D.passo.split('|'),e=catalogo()[i],v=valori(e);let x=v[k];
-    if(k=='kg'&&e.t=='man'){const M=piano().manubri;x=s>0?M.find(y=>y>x)??x:M.filter(y=>y<x).pop()??x}else x=Math.max(0,x+s*(k=='kg'?2.5:e.u=='s'?5:1));
-    (ui.D[i]??={})[k]=x;$(k+'-'+i).value=x;LS.s('palestra1-ui',ui);return}
+    const M=k=='kg'&&carichi(e);if(M){x=s>0?M.find(y=>y>x)??x:M.filter(y=>y<x).pop()??x}else x=Math.max(0,x+s*(k=='kg'?2.5:e.u=='s'?5:1));
+    (ui.D[i]??={})[k]=x;$(k+'-'+i).value=x;if($('di-'+i)&&k=='kg')$('di-'+i).innerHTML=dischi(e,x);LS.s('palestra1-ui',ui);return}
   else if(D.rpe){const[i,x]=D.rpe.split('|');(ui.D[i]??={}).rpe=+x;for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q==b);if(catalogo()[i].u!='s')$('rir-'+i).textContent=RIR(+x);LS.s('palestra1-ui',ui);return}
+  else if(D.asta){const e=catalogo()[D.asta],a=attr();salva('stato/attrezzi',{...a,usa:{...a.usa,[e.id]:qualeAsta(e)=='ez'?'bar':'ez'}});if(ui.D[e.id])delete ui.D[e.id].kg}
+  else if(D.disco){const a=attr(),d={...a.dischi};d[D.disco]=((d[D.disco]||0)+1)%5;if(!d[D.disco])delete d[D.disco];salva('stato/attrezzi',{...a,dischi:d})}
   else if(D.reg){suono();return registra(D.reg)}
   else if(D.via){const[i,n]=D.via.split('|'),s=JSON.parse(JSON.stringify(aperta()));s.serie[i].splice(+n,1);if(!s.serie[i].length)delete s.serie[i];delete ui.D[i];
     Object.keys(s.serie).length?scrivi(s):salva('sedute/'+s.id,null)}
@@ -345,13 +373,14 @@ app.addEventListener('click',ev=>{
   else if(b.id=='file')return esporta();
   else if(b.id=='imp')return $('fi').click();
   else return;disegna(true)});
-app.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c){const[i,k]=c.split('|');(ui.D[i]??={})[k]=e.target.value;LS.s('palestra1-ui',ui)}});
-app.addEventListener('change',e=>{if(e.target.id=='sto'){ui.st=e.target.value;disegna(true)}});
+app.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c){const[i,k]=c.split('|');(ui.D[i]??={})[k]=e.target.value;if(k=='kg'&&$('di-'+i))$('di-'+i).innerHTML=dischi(catalogo()[i],+e.target.value||0);LS.s('palestra1-ui',ui)}});
+app.addEventListener('change',e=>{if(e.target.id=='ab'||e.target.id=='ae'){salvaAste();$('ta').textContent=testoAste()}if(e.target.id=='sto'){ui.st=e.target.value;disegna(true)}});
 app.addEventListener('focusin',e=>{if(e.target.dataset?.campo)e.target.select()});
 app.addEventListener('focusout',()=>setTimeout(()=>sporco&&disegna(),0));
 app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,n=i=>parseFloat($(i).value)||null,og=giorno(Date.now());
   if(f=='fm'){const m={data:og,...(tutti('misure')[og]||{})};if(n('mp'))m.peso=n('mp');if(n('mv'))m.vita=n('mv');if(!n('mp')&&!n('mv'))return;salva('misure/'+og,m)}
   if(f=='ft'){const t={data:og};p_().forEach((x,i)=>{if(n('t'+i))t[x.id]={kg:x.kg,r:n('t'+i),rpe:9}});if(Object.keys(t).length<2)return;salva('test/'+og,t)}
+  if(f=='fa')salvaAste();
   if(f=='fs'){salva('stato/app',{...st(),ciclo:+$('sci').value,prossima:$('spr').value});ui.tipo=null}
   document.activeElement?.blur();disegna(true)});
 // Un'altra pagina aperta ha salvato: rileggi, altrimenti il prossimo salvataggio cancellerebbe le sue voci.

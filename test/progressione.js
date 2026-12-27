@@ -1,9 +1,9 @@
 // node test/progressione.js : controlla le regole di progressione contenute in index.html
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),a=h.indexOf('/*CORE'),b=h.indexOf('/*END*/');
-const proponi=new Function(h.slice(a,b)+';return proponi')(),M=[5,10,12.5,15,20,25];
+const{proponi,combina,totali}=new Function(h.slice(a,b)+';return{proponi,combina,totali}')(),M=[5,10,12.5,15,20,25];
 const S=(kg,rpe,...r)=>r.map(x=>({kg,r:x,rpe})),bil={t:'bil',s:3,lo:5,hi:8,kg:60,rpe:[7,8]},man={t:'man',s:3,lo:8,hi:10,kg:15,rpe:[8,8]};
-const prova=(n,e,del,L,kg,r,prec)=>{const p=proponi(e,del,L,M,prec);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
+const prova=(n,e,del,L,kg,r,prec,V)=>{const p=proponi(e,del,L,V||(e.t=='man'?M:null),prec);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
 prova('prima volta dal limite basso',bil,false,[],60,5);
 prova('una ripetizione in più',bil,false,S(60,8,5,5,5),60,6);
 prova('conta la serie peggiore',bil,false,S(60,8,7,6,6),60,7);
@@ -28,4 +28,17 @@ prova('stallo manubri: il precedente',man,false,S(15,10,6,6,6),12.5,8,S(15,10,6,
 prova('stallo al manubrio minimo: resta',man,false,S(5,10,6,6,6),5,8,S(5,10,6,6,6));
 prova('stallo zavorra: fino a corpo libero',{t:'zav',s:3,lo:4,hi:6,kg:2.5,rpe:[8,8]},false,S(2.5,10,3,3,3),0,4,S(2.5,10,3,3,3));
 prova('partenza sotto il range: non è stallo',{...bil,da:3},false,S(60,8,4,4,4),60,5,S(60,8,3,3,3));
+// Dischi di prova, una coppia per tipo: per lato 0, 2, 5, 7, 10, 12, 15, 17
+const C=combina({10:1,5:1,2:1}),V=totali(10,C);
+assert.deepStrictEqual(V,[10,14,20,24,30,34,40,44]);assert.deepStrictEqual(C.get(1700),[10,5,2]);
+assert.deepStrictEqual(combina({10:1,5:2}).get(1000),[10]);assert.deepStrictEqual(totali(8,combina({1.25:2})),[8,10.5,13]);console.log('ok  combinazioni di dischi');
+prova('dischi: sale al carico montabile',bil,false,S(24,8,8,8,8),30,5,[],V);
+prova('dischi: carico della scheda non montabile',{...bil,kg:25},false,[],24,5,[],V);
+prova('dischi: storico non montabile, ripeti al più vicino',bil,false,S(25,8,5,5,5),24,6,[],V);
+prova('dischi: storico non montabile, sale oltre',bil,false,S(25,8,8,8,8),30,5,[],V);
+prova('dischi: troppo leggero, almeno un passo',bil,false,S(24,6,5,5,5),30,5,[],V);
+prova('dischi: stallo',bil,false,S(40,10,3,3,3),34,5,S(40,10,3,3,3),V);
+prova('dischi: deload',bil,true,S(40,8,5,5,5),24,5,[],V);
+prova('dischi: deload mai sotto l’asta',bil,true,S(10,8,5,5,5),10,5,[],V);
+prova('dischi: carico massimo',bil,false,S(44,8,8,8,8),44,8,[],V);
 console.log('Tutto a posto');
