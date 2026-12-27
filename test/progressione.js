@@ -41,4 +41,8 @@ prova('dischi: stallo',bil,false,S(40,10,3,3,3),34,5,S(40,10,3,3,3),V);
 prova('dischi: deload',bil,true,S(40,8,5,5,5),24,5,[],V);
 prova('dischi: deload mai sotto l’asta',bil,true,S(10,8,5,5,5),10,5,[],V);
 prova('dischi: carico massimo',bil,false,S(44,8,8,8,8),44,8,[],V);
+prova('dischi: landmine come il bilanciere',{...bil,t:'land'},false,S(24,8,8,8,8),30,5,[],V);
+prova('dischi: landmine, deload mai sotto l’asta',{...bil,t:'land'},true,S(14,8,5,5,5),10,5,[],V);
+prova('carrucola: +2,5',{...bil,t:'car'},false,S(24,8,8,8,8),26.5,5);
+prova('zavorra: +2,5',{...bil,t:'zav'},false,S(5,8,8,8,8),7.5,5);
 console.log('Tutto a posto');
