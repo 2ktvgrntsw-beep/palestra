@@ -1,0 +1,22 @@
+// node test/progressione.js : controlla le regole di progressione contenute in index.html
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),a=h.indexOf('/*CORE'),b=h.indexOf('/*END*/');
+const proponi=new Function(h.slice(a,b)+';return proponi')(),M=[5,10,12.5,15,20,25];
+const S=(kg,rpe,...r)=>r.map(x=>({kg,r:x,rpe})),bil={t:'bil',s:3,lo:5,hi:8,kg:60,rpe:[7,8]},man={t:'man',s:3,lo:8,hi:10,kg:15,rpe:[8,8]};
+const prova=(n,e,del,L,kg,r)=>{const p=proponi(e,del,L,M);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
+prova('prima volta dal limite basso',bil,false,[],60,5);
+prova('una ripetizione in più',bil,false,S(60,8,5,5,5),60,6);
+prova('conta la serie peggiore',bil,false,S(60,8,7,6,6),60,7);
+prova('range chiuso: +2,5 kg dal basso',bil,false,S(60,8,8,8,8),62.5,5);
+prova('oltre RPE: ripeti',bil,false,S(60,10,8,8,8),60,8);
+prova('serie mancanti: ripeti',bil,false,S(60,8,6,6),60,6);
+prova('troppo leggero: +10%',bil,false,S(60,6,5,5,5),65,5);
+prova('manubri: 3 oltre il range',man,false,S(15,8,10,10,10),15,11);
+prova('manubri: poi il successivo',man,false,S(15,8,13,13,13),20,8);
+prova('manubri al massimo: resta',man,false,S(25,8,13,13,13),25,13);
+prova('volume fisso: sale solo a RPE 7',{t:'cl',s:3,lo:5,hi:6,kg:0,rpe:[8,8],fermo:1},false,S(0,8,5,5,5),0,5);
+prova('secondi a passi di 5',{t:'car',s:3,lo:25,hi:35,kg:5,rpe:[8,8],u:'s'},false,S(5,8,25,25,25),5,30);
+prova('deload bilanciere',bil,true,S(100,8,5,5,5),62.5,5);
+prova('deload manubri',man,true,S(15,8,8,8,8),10,8);
+prova('deload zavorra a corpo libero',{t:'zav',s:4,lo:4,hi:6,kg:7.5,rpe:[8,8]},true,[],0,4);
+console.log('Tutto a posto');
