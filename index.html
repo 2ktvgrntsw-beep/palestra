@@ -118,7 +118,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.0',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.1',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -133,7 +133,7 @@ const aperta=()=>sedute().filter(s=>!s.fine).pop();
 const p_=()=>piano().test||[];
 const tests=()=>Object.values(tutti('test')).sort((a,b)=>a.data<b.data?-1:1);
 const isDel=c=>c<1||c>piano().cicli;
-const nomeCiclo=c=>c<1?'Deload iniziale':c>piano().cicli?'Deload e test di fine blocco':`Ciclo ${c} di ${piano().cicli}`;
+const nomeCiclo=c=>c>piano().cicli+1?'Blocco concluso, importa la scheda nuova':c<1?'Deload iniziale':c>piano().cicli?'Deload e test di fine blocco':`Ciclo ${c} di ${piano().cicli}`;
 const lista=(tipo,c,inv)=>piano().sedute[tipo].es.filter(e=>!e.cicli||(e.cicli=='d')==((c%2==1)!=!!inv));
 const peso=()=>Object.values(tutti('misure')).filter(m=>m.peso).sort((a,b)=>a.data<b.data?-1:1).pop()?.peso||piano().pesoRif;
 function corrente(){const s=aperta(),S=st();if(s)return{...s,del:s.deload};const tipo=ui.tipo||S.prossima;return{tipo,ciclo:S.ciclo,del:isDel(S.ciclo),serie:{},inv:ui.inv}}
@@ -201,15 +201,15 @@ function vOggi(){
 /* --- Muscoli --- */
 function vMuscoli(){
   const S=st(),cat=catalogo(),ora=Date.now(),per=ui.per,sel=sedute().filter(s=>per=='ciclo'?s.ciclo==S.ciclo&&(s.blocco||2)==S.blocco:s.inizio>ora-(per=='7'?7:28)*G);
-  const del=isDel(S.ciclo),pian=conta(['A','B','C'].flatMap(x=>lista(x,S.ciclo)),e=>per=='ciclo'?nser(e,del):e.s),k=per=='28'?4:1,q={};
+  const del=isDel(S.ciclo),pian=conta((per=='28'?[1,2]:[S.ciclo]).flatMap(c=>['A','B','C'].flatMap(x=>lista(x,c))),e=>per=='ciclo'?nser(e,del):e.s),k=per=='28'?2:1,q={};
   for(const s of sel)for(const id in s.serie||{})for(const m in cat[id]?.m||{})q[m]=(q[m]||0)+cat[id].m[m]*s.serie[id].length;
-  const v={};for(const m of MU)v[m]=q[m]?.2+.8*Math.min(1,q[m]/(pian[m]*k)):0;
+  const v={};for(const m of MU)v[m]=q[m]?.2+.8*(pian[m]?Math.min(1,q[m]/(pian[m]*k)):1):0;
   const ind=MU.filter(m=>pian[m]).sort((a,b)=>(q[a]||0)/pian[a]-(q[b]||0)/pian[b]),tot=sel.reduce((a,s)=>a+Object.values(s.serie||{}).reduce((x,y)=>x+y.length,0),0);
   const m=ui.mus,chi=m?Object.values(cat).filter(e=>e.m[m]):[];
   return`<div class="cols"><div><div id="stato"></div><h1>${tot?tot+(tot==1?' serie fatta':' serie fatte'):'Ancora tutto da accendere'}</h1><p class="dim">${tot?'Il più indietro: '+ind[0]+', '+nf(q[ind[0]]||0)+' di '+nf(pian[ind[0]]*k)+'.':'I muscoli si scaldano man mano che registri le serie.'}</p>
   <div class="seg">${[['ciclo','Ciclo'],['7','7 giorni'],['28','28 giorni']].map(([a,b])=>`<button id="per${a}" data-per="${a}" aria-pressed="${per==a}">${b}</button>`).join('')}</div>${figura(v)}</div>
   <div>${m?`<div class="card" style="margin-top:12px"><h3>${mai(m)}</h3><p class="dim" style="margin:6px 0 0">${chi.length?chi.map(e=>esc(e.n)+(e.m[m]<1?' (mezza serie)':'')).join(', '):'Nessun esercizio diretto nella scheda'}</p></div>`:''}
-  <h2>Serie per muscolo</h2>${MU.map(x=>`<button class="ml ${m==x?'sel':''}" id="mu-${x}" data-mus="${x}"><span>${mai(x)}</span><span class="barra"><i style="width:${pian[x]?Math.min(100,(q[x]||0)/(pian[x]*k)*100):0}%"></i></span><span>${nf(q[x]||0)} di ${nf((pian[x]||0)*k)}</span></button>`).join('')}
+  <h2>Serie per muscolo</h2>${MU.map(x=>`<button class="ml ${m==x?'sel':''}" id="mu-${x}" data-mus="${x}"><span>${mai(x)}</span><span class="barra"><i style="width:${pian[x]?Math.min(100,(q[x]||0)/(pian[x]*k)*100):q[x]?100:0}%"></i></span><span>${nf(q[x]||0)} di ${nf((pian[x]||0)*k)}</span></button>`).join('')}
   <p class="dim" style="margin-top:12px">Il secondo numero è quanto prevede la scheda${per=='28'?' in quattro cicli':' in un ciclo'}. Un muscolo che lavora in aiuto conta mezza serie: è una convenzione, non una misura.</p></div></div>`}
 
 /* --- Progressi --- */
@@ -245,7 +245,7 @@ function vScheda(){const p=piano(),S=st(),x=ui.sed;
   return`<div id="stato"></div><h1>Scheda, blocco ${p.blocco}</h1><p class="dim">Revisione ${p.rev} del ${esc(p.data)}. Per cambiarla importa un file nuovo: lo storico resta.</p>
   <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="abc">${['A','B','C'].map(k=>`<button id="sc${k}" data-sed="${k}" aria-pressed="${k==x}">${k}</button>`).join('')}</div><div class="card"><h3>${esc(p.sedute[x].t)}</h3>${p.sedute[x].es.map(e=>`<div class="li" style="display:block"><b>${esc(e.n)}</b><br><span style="color:var(--gold)">${e.s} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,e.kg))}</span><br><small class="dim">RPE ${sr(e)}, ${e.rec?'recupero '+esc(e.rt||rec(e.rec)):'senza recupero'}${e.ss?', '+esc(e.ss.toLowerCase()):''}</small></div>`).join('')}</div></div>
   <div><h2 style="margin-top:14px">Regole</h2>${p.testi.map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}
-  <h2>A che punto sei</h2><form class="card" id="fs"><div class="due"><div><label for="sci">Ciclo</label><select id="sci">${Array.from({length:p.cicli+2},(_,i)=>`<option value="${i}" ${i==S.ciclo?'selected':''}>${esc(nomeCiclo(i))}</option>`).join('')}</select></div><div><label for="spr">Prossima seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div></div><button class="w">Aggiorna</button></form>
+  <h2>A che punto sei</h2><form class="card" id="fs"><div class="due"><div><label for="sci">Ciclo</label><select id="sci">${Array.from({length:Math.max(p.cicli+2,S.ciclo+1)},(_,i)=>`<option value="${i}" ${i==S.ciclo?'selected':''}>${esc(nomeCiclo(i))}</option>`).join('')}</select></div><div><label for="spr">Prossima seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div></div><button class="w">Aggiorna</button></form>
   <h2>I tuoi dati</h2><p class="dim">Restano solo su questo dispositivo. Fai un backup ogni tanto e prima di cambiare telefono.</p><div class="row"><button class="w hot" id="file">Salva backup</button><button class="w" id="backup">Copia dati per Claude</button><button class="w" id="imp">Importa scheda o backup</button></div><p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
 
 /* --- disegno e azioni --- */
@@ -265,7 +265,7 @@ function scrivi(s){salva('sedute/'+s.id,JSON.parse(JSON.stringify(senzaId(s))))}
 function valori(e){const c=corrente(),d=ui.D[e.id]||{},S=c.serie[e.id]||[],b=d.ed!=null?S[d.ed]:null,g=sugg(e,c.del,c.id);
   return{kg:+(d.kg??b?.kg??S[S.length-1]?.kg??g.kg)||0,r:+(d.r??b?.r??g.r)||0,rpe:+(d.rpe??b?.rpe??g.rpe)}}
 function registra(id){
-  const e=catalogo()[id],v=valori(e),d=ui.D[id]||{};if(!v.r)return $('r-'+id)?.focus();
+  const e=catalogo()[id],v=valori(e),d=ui.D[id]||{};if(!v.r)return $('r-'+id)?.focus();if(!v.kg&&['bil','man','car','land'].includes(e.t))return $('kg-'+id)?.focus();
   let s=aperta();if(!s){const c=corrente();s={id:'s'+Date.now().toString(36),tipo:c.tipo,ciclo:c.ciclo,blocco:st().blocco,deload:c.del,inv:!!c.inv,inizio:Date.now(),fine:null,serie:{}}}
   s=JSON.parse(JSON.stringify(s));const L=s.serie[id]??=[];
   if(d.ed!=null&&L[d.ed]){Object.assign(L[d.ed],v);delete ui.D[id]}
@@ -290,8 +290,8 @@ app.addEventListener('click',ev=>{
   else if(D.via){const[i,n]=D.via.split('|'),s=JSON.parse(JSON.stringify(aperta()));s.serie[i].splice(+n,1);if(!s.serie[i].length)delete s.serie[i];delete ui.D[i];
     Object.keys(s.serie).length?scrivi(s):salva('sedute/'+s.id,null)}
   else if(b.id=='inv'){const s=aperta();if(s){s.inv=!s.inv;scrivi(s)}else ui.inv=!ui.inv;ui.aperto=null}
-  else if(b.id=='chiudi'){const n=+D.n,fine=()=>{const s=JSON.parse(JSON.stringify(aperta())),c=st();s.fine=Date.now();scrivi(s);
-      const k='ABC'.indexOf(s.tipo);salva('stato/app',{...c,prossima:'ABC'[(k+1)%3],ciclo:k==2?s.ciclo+1:s.ciclo});ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
+  else if(b.id=='chiudi'){const n=+D.n,fine=()=>{const s=JSON.parse(JSON.stringify(aperta())),c=st();const ut=Math.max(...Object.values(s.serie).flat().map(x=>x.t||0));s.fine=ut&&Date.now()-ut>36e5?ut:Date.now();scrivi(s);
+      const k='ABC'.indexOf(s.tipo);if((s.blocco??c.blocco)==c.blocco)salva('stato/app',{...c,prossima:'ABC'[(k+1)%3],ciclo:Math.min(k==2?s.ciclo+1:s.ciclo,piano().cicli+2)});ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
     return n?chiedi('Chiudere la seduta?',n==1?'Manca ancora una serie. Quelle fatte restano registrate.':`Mancano ancora ${n} serie. Quelle fatte restano registrate.`,'Chiudi',fine):fine()}
   else if(D.per)ui.per=D.per;else if(D.mus)ui.mus=ui.mus==D.mus?null:D.mus;else if(D.sed)ui.sed=D.sed;
   else if(D.delsed)return chiedi('Eliminare la seduta?','Le serie registrate verranno cancellate e non si possono recuperare.','Elimina',()=>{salva('sedute/'+D.delsed,null);disegna(true)});
@@ -308,22 +308,27 @@ app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,n=i=>pa
   if(f=='ft'){const t={data:og};p_().forEach((x,i)=>{if(n('t'+i))t[x.id]={kg:x.kg,r:n('t'+i),rpe:9}});if(Object.keys(t).length<2)return;salva('test/'+og,t)}
   if(f=='fs'){salva('stato/app',{...st(),ciclo:+$('sci').value,prossima:$('spr').value});ui.tipo=null}
   document.activeElement?.blur();disegna(true)});
+// Un'altra pagina aperta ha salvato: rileggi, altrimenti il prossimo salvataggio cancellerebbe le sue voci.
+addEventListener('storage',e=>{if(e.key=='palestra1'){dati=LS.g('palestra1',{});disegna()}});
 addEventListener('hashchange',()=>{disegna(true);scrollTo(0,0)});
 
 /* --- backup e importazione ---
    tipo "scheda": sostituisce solo il piano; stato e test entrano se mancano.
+   Se cambia il blocco lo stato riparte: da quello nel file, altrimenti dal deload iniziale.
    tipo "backup": unisce tutto, a parità di voce vince il file. */
 const copia=()=>JSON.stringify({app:'palestra',tipo:'backup',creato:new Date().toISOString(),...Object.fromEntries(COL.map(c=>[c,tutti(c)]))});
 async function esporta(){const n='palestra-backup-'+giorno(Date.now())+'.json',f=new File([copia()],n,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
 const valida=o=>o?.app=='palestra'&&['scheda','backup'].includes(o.tipo)&&(o.tipo=='backup'||o.piano?.attuale)&&(!o.piano?.attuale||['A','B','C'].every(x=>Array.isArray(o.piano.attuale.sedute?.[x]?.es)));
-function importa(o){const nuovo={...dati};for(const c of COL)if(o[c])nuovo[c]=o.tipo=='scheda'&&c!='piano'?{...o[c],...(dati[c]||{})}:{...(dati[c]||{}),...o[c]};
+const cambiaBlocco=o=>{const n=o.piano?.attuale?.blocco;return o.tipo=='scheda'&&!!piano()&&n!=null&&n!=piano().blocco};
+function importa(o){const nuovo={...dati},riparte=cambiaBlocco(o);for(const c of COL)if(o[c])nuovo[c]=o.tipo=='scheda'&&c!='piano'?{...o[c],...(dati[c]||{})}:{...(dati[c]||{}),...o[c]};
+  if(riparte){const b=o.piano.attuale.blocco,a=o.stato?.app;nuovo.stato={...nuovo.stato,app:a?.blocco==b?a:{blocco:b,ciclo:0,prossima:'A'}}}
   dati=nuovo;salvato=LS.s('palestra1',dati);ui.tipo=null;ui.aperto=null;ui.D={};location.hash='oggi';disegna(true);scrollTo(0,0)}
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}
   if(!valida(o))return chiedi('File non riconosciuto','Serve il file della scheda o un backup creato da questa app.','Scegli un altro file',()=>$('fi').click());
   if(!piano())return importa(o);
-  o.tipo=='scheda'?chiedi('Sostituire la scheda?','Le sedute registrate, i test e le misure restano.','Sostituisci',()=>importa(o)):chiedi('Unire il backup?','Le voci del file si aggiungono a quelle presenti; se coincidono vince il file.','Unisci',()=>importa(o))};
+  o.tipo=='scheda'?chiedi('Sostituire la scheda?','Le sedute registrate, i test e le misure restano.'+(cambiaBlocco(o)?' Comincia un blocco nuovo: il ciclo riparte.':''),'Sostituisci',()=>importa(o)):chiedi('Unire il backup?','Le voci del file si aggiungono a quelle presenti; se coincidono vince il file.','Unisci',()=>importa(o))};
 
 /* --- recupero --- */
 let luce=null;
@@ -340,7 +345,7 @@ $('t30').onclick=()=>{if(T)parti(Math.max(0,Math.round((T.fine-Date.now())/1000)
 const roG=new ResizeObserver(()=>{if(vista()=='progressi'&&piano())grafici()});roG.observe(app);
 
 /* --- avvio --- */
-disegna();tic();
+disegna();tic();sveglio();
 if(piano()&&vista()=='oggi'&&aperta()&&innerWidth<860)document.querySelector('.es>[aria-expanded=true]')?.scrollIntoView();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
