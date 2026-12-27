@@ -1,6 +1,6 @@
 // Rete prima, con copia locale se manca o tarda oltre 3 secondi. La cache ha un prefisso proprio:
 // l'origine github.io è condivisa con le altre app dello stesso account.
-const PREFISSO='palestra-',CACHE=PREFISSO+'v5',FILE=['./','index.html','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','font/barlow-latin-400-normal.woff2','font/barlow-latin-500-normal.woff2','font/barlow-latin-600-normal.woff2','font/barlow-condensed-latin-600-normal.woff2'];
+const PREFISSO='palestra-',CACHE=PREFISSO+'v6',FILE=['./','index.html','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','font/barlow-latin-400-normal.woff2','font/barlow-latin-500-normal.woff2','font/barlow-latin-600-normal.woff2','font/barlow-condensed-latin-600-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith(PREFISSO)&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
