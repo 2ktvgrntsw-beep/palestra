@@ -107,8 +107,8 @@ function combina(dischi){let M=new Map([[0,[]]]);
   for(const d of Object.keys(dischi).map(Number).sort((a,b)=>b-a)){const N=new Map(M);for(const[k,v]of M)for(let i=1;i<=dischi[d];i++){const q=k+Math.round(d*100)*i,w=[...v,...Array(i).fill(d)];if(!N.has(q)||N.get(q).length>w.length)N.set(q,w)}M=N}return M}
 const totali=(asta,C)=>[...C.keys()].map(k=>asta+k/50).sort((a,b)=>a-b);
 const vicino=(V,kg)=>V.reduce((a,b)=>Math.abs(b-kg)<Math.abs(a-kg)?b:a);
-// V: carichi possibili in ordine. Sempre per i manubri; per bilanciere e landmine solo se i dischi sono impostati, altrimenti passi da 2,5 kg.
-const conAsta=e=>e.t=='bil'||e.t=='land',aLista=(e,V)=>e.t=='man'||conAsta(e)&&!!V?.length;
+// V: carichi possibili in ordine. Sempre per i manubri; per il bilanciere solo se i dischi sono impostati, altrimenti passi da 2,5 kg.
+const aLista=(e,V)=>e.t=='man'||e.t=='bil'&&!!V?.length;
 function prossimo(e,kg,man){if(aLista(e,man))return man.find(m=>m>kg)??kg;return e.t=='cl'||e.t=='ela'?kg:kg+2.5}
 // Scarico di circa il 10%, almeno un passo; se non si può scendere resta lo stesso carico.
 function scarica(e,kg,man){if(e.t=='man')return man.filter(m=>m<kg).pop()??kg;if(aLista(e,man)){const q=man.filter(m=>m<kg);return q.length?vicino(q,kg*.9):kg}if(e.t=='cl'||e.t=='ela')return kg;const k=Math.min(Math.round(kg*.9/2.5)*2.5,kg-2.5);return k>0||(e.t=='zav'&&k==0)?k:kg}
@@ -116,7 +116,7 @@ function scarica(e,kg,man){if(e.t=='man')return man.filter(m=>m<kg).pop()??kg;if
 const sotto=(e,L,kg)=>{const P=L.filter(x=>x.kg==kg);return!!P.length&&Math.max(...L.map(x=>x.kg))==kg&&Math.min(...P.map(x=>x.r))<Math.min(e.lo,e.da||e.lo)};
 // L: serie dell'ultima seduta nel blocco, prec: serie di quella prima.
 function proponi(e,del,L,man,prec){const p=calcola(e,del,L,man,prec);
-  if(conAsta(e)&&aLista(e,man)&&!man.includes(p.kg)){const k=vicino(man,p.kg);if(!del)p.why+=' '+nf(p.kg)+' kg non si montano con i tuoi dischi: usa '+nf(k)+'.';p.kg=k}return p}
+  if(e.t=='bil'&&aLista(e,man)&&!man.includes(p.kg)){const k=vicino(man,p.kg);if(!del)p.why+=' '+nf(p.kg)+' kg non si montano con i tuoi dischi: usa '+nf(k)+'.';p.kg=k}return p}
 function calcola(e,del,L,man,prec=[]){
   const kg=L.length?Math.max(...L.map(x=>x.kg)):e.kg;
   if(del){let k=kg*.625;k=e.t=='man'?(man.filter(m=>m<=kg*.67).pop()??kg):e.t=='zav'||e.t=='cl'||e.t=='ela'?0:Math.max(Math.round(k/2.5)*2.5,2.5);
@@ -178,16 +178,16 @@ const rec=s=>s>=60&&s%60==0?s/60+' min':s+' s';
 
 /* --- bilanciere e dischi: stato.attrezzi {bar, ez, dischi:{peso:coppie}, usa:{id esercizio:'bar'|'ez'}} --- */
 const PESI=[25,20,15,10,5,2.5,2,1.25,1,.5],attr=()=>tutti('stato').attrezzi||{},conDischi=()=>attr().bar>0&&Object.values(attr().dischi||{}).some(n=>n>0);
-const qualeAsta=e=>attr().ez>0&&e.t!='land'?attr().usa?.[e.id]||(/\bez\b/i.test(e.n)?'ez':'bar'):'bar',asta=e=>attr()[qualeAsta(e)];
+const qualeAsta=e=>attr().ez>0?attr().usa?.[e.id]||(/\bez\b/i.test(e.n)?'ez':'bar'):'bar',asta=e=>attr()[qualeAsta(e)];
 const salvaAste=()=>{const n=i=>Math.max(0,parseFloat($(i).value)||0);salva('stato/attrezzi',{...attr(),bar:n('ab'),ez:n('ae')})};
 function testoAste(){if(!conDischi())return'Finché mancano bilanciere e dischi, i carichi salgono di 2,5 kg alla volta.';
   const f=(n,a)=>{const V=totali(a,combo());return n+': da '+nf(V[0])+' a '+nf(V[V.length-1])+' kg'};return f('Bilanciere',attr().bar)+(attr().ez>0?'. '+f('EZ',attr().ez):'')+'. I carichi proposti sono solo quelli che puoi montare.'}
 let memo={};const combo=()=>{const k=JSON.stringify(attr().dischi);if(memo.k!=k)memo={k,c:combina(attr().dischi),uno:combina(Object.fromEntries(Object.entries(attr().dischi).map(([d,n])=>[d,n*2])))};return memo.c};
-const carichi=e=>e.t=='man'?piano().manubri:conAsta(e)&&conDischi()?totali(asta(e),combo()):null;
+const carichi=e=>e.t=='man'?piano().manubri:e.t=='bil'&&conDischi()?totali(asta(e),combo()):null;
 function dischi(e,kg){if(!conDischi())return'<span class="dim">Imposta bilanciere e dischi in Scheda per vedere cosa montare.</span>';
-  const a=asta(e),V=carichi(e),land=e.t=='land',C=combo(),c=V.includes(kg)&&(land?memo.uno.get(Math.round((kg-a)*100)):C.get(Math.round((kg-a)*50)));
-  // Landmine: stessi totali del bilanciere, ma tutti i dischi stanno sull'estremità libera.
-  if(c)return c.length?`<span class="dim">${land?'Sull’estremità':'Per lato'}</span> `+c.map(d=>`<b>${nf(d,2)}</b>`).join(''):'<span class="dim">Asta vuota</span>';
+  // Landmine: il peso è solo dischi, tutti sull'estremità libera, quindi anche spaiati. I suoi passi restano da 2,5 kg.
+  const land=e.t=='land',C=combo(),M=land?memo.uno:C,c=M.get(Math.round(land?kg*100:(kg-asta(e))*50)),V=land?[...M.keys()].map(k=>k/100).sort((a,b)=>a-b):carichi(e);
+  if(c)return c.length?`<span class="dim">${land?'Sull’estremità':'Per lato'}</span> `+c.map(d=>`<b>${nf(d,2)}</b>`).join(''):`<span class="dim">${land?'Nessun disco':'Asta vuota'}</span>`;
   const giu=V.filter(x=>x<kg).pop(),su=V.find(x=>x>kg);return`<span style="color:var(--bad)">Non si monta. Più vicini: ${[giu,su].filter(x=>x!=null).map(x=>nf(x)).join(' o ')} kg</span>`}
 
 /* --- progressione --- */
@@ -247,7 +247,7 @@ function vOggi(){
       if(!c.del&&L&&L.rpe<=6&&e.rpe[1]>7&&!senza)h+=`<p class="sug">Serie a RPE ${nf(L.rpe)}: aggiungi il 10-20% già dalla prossima.</p>`;
       if(L&&L.rpe>(c.del?6:e.rpe[1]))h+=`<p class="avv">RPE ${nf(L.rpe)}, sopra il previsto: abbassa il carico o fermati prima.</p>`;
       const ps=(k,l,val,s)=>`<div><label for="${k}-${e.id}">${l}</label><div class="passo"><button id="${k}m-${e.id}" data-passo="${e.id}|${k}|-1" aria-label="Meno">−</button><input id="${k}-${e.id}" data-campo="${e.id}|${k}" type="number" inputmode="decimal" step="${s}" min="0" value="${val}"><button id="${k}p-${e.id}" data-passo="${e.id}|${k}|1" aria-label="Più">+</button></div></div>`;
-      h+=`<div class="due serie" ${senza?'style="grid-template-columns:minmax(0,1fr)"':''}>${senza?'':ps('kg',e.t=='man'?'Kg per manubrio':e.t=='zav'?'Zavorra, kg':'Kg',kg,.25)}${conAsta(e)?`<div class="dis"><span class="pz" id="di-${e.id}">${dischi(e,+kg||0)}</span>${conDischi()&&attr().ez>0&&e.t=='bil'?`<button id="as-${e.id}" data-asta="${e.id}" aria-label="Cambia asta">${qualeAsta(e)=='ez'?'EZ':'Bilanciere'} ${nf(asta(e))} kg ⇄</button>`:''}</div>`:''}${ps('r',e.u=='s'?'Secondi':'Ripetizioni'+(e.lato?' '+esc(e.lato):''),r,1)}</div>
+      h+=`<div class="due serie" ${senza?'style="grid-template-columns:minmax(0,1fr)"':''}>${senza?'':ps('kg',e.t=='man'?'Kg per manubrio':e.t=='zav'?'Zavorra, kg':e.t=='land'?'Kg, solo dischi':'Kg',kg,.25)}${e.t=='bil'||e.t=='land'?`<div class="dis"><span class="pz" id="di-${e.id}">${dischi(e,+kg||0)}</span>${conDischi()&&attr().ez>0&&e.t=='bil'?`<button id="as-${e.id}" data-asta="${e.id}" aria-label="Cambia asta">${qualeAsta(e)=='ez'?'EZ':'Bilanciere'} ${nf(asta(e))} kg ⇄</button>`:''}</div>`:''}${ps('r',e.u=='s'?'Secondi':'Ripetizioni'+(e.lato?' '+esc(e.lato):''),r,1)}</div>
       <span class="lab" id="rir-${e.id}">${e.u=='s'?'RPE: quanto eri vicino al limite':RIR(rp)}</span><div class="rpe">${[6,7,8,9,10].map(x=>`<button id="rp${x}-${e.id}" data-rpe="${e.id}|${x}" aria-pressed="${rp==x}">${x}</button>`).join('')}</div>
       <button class="hot w" id="reg-${e.id}" data-reg="${e.id}">${ed!=null?'Salva la serie '+(ed+1):S.length>=n?'Aggiungi una serie extra':'Registra '+(ss?N[e.id]+', ':'')+'serie '+(S.length+1)}</button>`;
       if(ss&&ed==null){const f2=x=>f(x)+(x==e),nx=tocca(g_,f2,c.del),dopo=nx&&g_.indexOf(nx)>g_.indexOf(e),rc=dopo?e.rec:e.rec||recG(g_);h+=`<p class="poi">${dopo&&!rc?'Poi subito '+N[nx.id]+', '+esc(nx.n)+', senza recupero.':(rc?'Poi recupero '+esc((e.rec&&e.rt)||rec(rc)):'Poi')+(nx?(rc?' e ':' ')+(dopo?'passi a ':'torni a ')+N[nx.id]+'.':rc?', superserie finita.':' la superserie è finita.')}</p>`}
