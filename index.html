@@ -66,7 +66,7 @@ input,select{min-height:44px;font-size:16px;background:var(--bg);border:1px soli
 .dis{display:flex;align-items:center;gap:6px;grid-column:1/-1;margin:-4px 0;font-size:14px;min-height:44px}.dis .pz{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px}.dis b{min-width:30px;padding:5px 7px;border-radius:6px;background:var(--ink);color:#15181b;font:600 18px/1 "Barlow Condensed",sans-serif;text-align:center}.dis button{flex:none}
 .inf{background:none;margin:4px 0 0;padding:0;border-radius:0}.inf summary{font:500 14px/1.4 Barlow,sans-serif;color:var(--dim);padding:10px 0 6px}.inf p{margin:0 0 8px;font-size:15px}
 .fasc{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 8px 8px 14px;margin:0 0 10px}.fasc p{flex:1;margin:0;line-height:1.35}.fasc button{flex:none;max-width:45%;line-height:1.2}
-@media(max-width:859px){.fig.mini{display:none}}
+.inf.mus{margin:0 0 6px}.inf.mus summary{padding:10px 0}
 @media(max-width:359px){.due.serie{grid-template-columns:minmax(0,1fr)!important}}
 @media(min-width:860px){.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cols>:first-child{position:sticky;top:10px;align-self:start}.fig svg{width:210px}}
 </style>
@@ -239,8 +239,9 @@ function vOggi(){
   const mancano=es.reduce((a,e)=>a+Math.max(0,nser(e,c.del)-f(e)),0);
   let h=`<div class="cols"><div><div id="stato"></div><h1>Seduta ${c.tipo}</h1><p class="dim" style="margin-bottom:8px">${esc(piano().sedute[c.tipo].t)}${c.del&&att?', deload':''}</p>`;
   const abc=`<div class="abc">${['A','B','C'].map(x=>`<button id="sel${x}" data-tipo="${x}" aria-pressed="${x==c.tipo}">${x}</button>`).join('')}</div>`,nb=daSalvare();
-  if(att)h+=`${figura(v,1)}<div class="row" style="margin-bottom:12px;flex-wrap:nowrap"><div class="barra" style="flex:1"><i style="width:${Math.min(100,fatte/tot*100)}%"></i></div><b>${fatte} di ${tot} serie</b></div>`;
-  else h+=abc+(c.del?`<div class="fasc"><p><b>Deload</b><br><small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+(nb>=OGNI?`<div class="fasc"><p>${nb} sedute senza backup</p><button id="file">Salva backup</button></div>`:'')+figura(v,1);
+  const musc=`<details class="inf mus" id="mo" ${ui.mo||innerWidth>=860?'open':''}><summary>Muscoli di questa seduta</summary>${figura(v,1)}<p class="dim" style="text-align:center">${MU.filter(m=>p[m]).sort((a,b)=>p[b]-p[a]).map(m=>`<span style="white-space:nowrap">${m} ${att?nf(q[m]||0)+'/':''}${nf(p[m])}</span>`).join(' · ')}</p></details>`;
+  if(att)h+=`<div class="row" style="margin-bottom:2px;flex-wrap:nowrap"><div class="barra" style="flex:1"><i style="width:${Math.min(100,fatte/tot*100)}%"></i></div><b>${fatte} di ${tot} serie</b></div>`+musc;
+  else h+=abc+(c.del?`<div class="fasc"><p><b>Deload</b><br><small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+(nb>=OGNI?`<div class="fasc"><p>${nb} sedute senza backup</p><button id="file">Salva backup</button></div>`:'')+musc;
   h+='</div><div>';
   const ap=ui.aperto===''?null:es.find(e=>e.id==ui.aperto)?.id??tocca(GR.find(g=>tocca(g,f,c.del))||[],f,c.del)?.id;
   for(const g_ of GR){const ss=g_.length>1;if(ss){const nx=tocca(g_,f,c.del),mx=Math.max(...g_.map(x=>nser(x,c.del)));
@@ -394,6 +395,8 @@ app.addEventListener('click',ev=>{
   else return;disegna(true)});
 app.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c){const[i,k]=c.split('|');(ui.D[i]??={})[k]=e.target.value;if(k=='kg'&&$('di-'+i))$('di-'+i).innerHTML=dischi(catalogo()[i],+e.target.value||0);LS.s('palestra1-ui',ui)}});
 app.addEventListener('change',e=>{if(e.target.form?.id=='fs'){const S=st(),d=!!$('sde').value;salva('stato/app',{...S,...(d==inDel(S)?{}:d?{del:true}:normale(S)),prossima:$('spr').value});ui.tipo=null;ui.aperto=null;ui.D={}}if(e.target.id=='sto'){ui.st=e.target.value;disegna(true)}});
+// Aperto o chiuso resta così anche quando la pagina si ridisegna.
+app.addEventListener('toggle',e=>{if(e.target.id=='mo'&&innerWidth<860){ui.mo=e.target.open;LS.s('palestra1-ui',ui)}},true);
 app.addEventListener('focusin',e=>{if(e.target.dataset?.campo)e.target.select()});
 app.addEventListener('focusout',()=>setTimeout(()=>sporco&&disegna(),0));
 app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,n=i=>parseFloat($(i).value)||null,og=giorno(Date.now());
