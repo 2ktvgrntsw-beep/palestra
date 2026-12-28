@@ -15,8 +15,8 @@
 - `piano.attuale`: sedute A/B/C. Esercizio: `id, n, s, lo, hi, kg, t, rpe, rec, m`; facoltativi `note, sic, video, lato, u, ss, da, cicli, fermo, rt`.
   `t`: `bil` bilanciere, `man` manubri, `car` carrucola, `land` landmine, `zav` zavorra, `cl` corpo libero, `ela` elastico. `m`: muscolo = 1 diretto, 0,5 in aiuto. `cicli`: `d` dispari, `p` pari.
 - Superserie: stessa etichetta `ss` (o esercizi vicini con `ss` se il primo ha `rec` 0). I numeri 1, 2, 3A, 3B sono calcolati da `sigle`, non salvati.
-- `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima.
-- `stato.attrezzi`: `{bar, ez, dischi:{peso: coppie}, usa:{id: 'bar'|'ez'}}`. Se impostato, i carichi `bil` (totali, asta compresa) sono solo quelli montabili a coppie. `land` conta solo i dischi, su una sola estremità, senza bilanciere; `land`, `car` e `zav` vanno di 2,5 in 2,5. Si imposta sul telefono, mai nel repository.
+- `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C). A schermo non si nominano blocchi e cicli.
+- `stato.attrezzi`: `{bar, ez, dischi:{peso: coppie}, usa:{id: 'bar'|'ez'}}`. Se impostato, i carichi `bil` (totali, asta compresa) sono solo quelli montabili a coppie. `land` conta solo i dischi, su una sola estremità, senza bilanciere; `land`, `car` e `zav` vanno di 2,5 in 2,5. Non c'è un menu: arriva da un backup o da `stato.attrezzi` in un file scheda, mai dal repository.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`; `fine` nullo = seduta aperta.
 - `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda.
@@ -27,3 +27,4 @@
 - Non rinominare le chiavi `palestra1*` né gli `id` degli esercizi: lo storico è legato a quelli. Mantieni leggibili i dati vecchi.
 - L'origine github.io è condivisa con le altre app dell'account: non usare `localStorage.clear()` e non cancellare cache senza il prefisso `palestra-`.
 - Niente contatori di giorni consecutivi: la scheda prevede giorni di recupero.
+- Interfaccia essenziale: spiegazioni, note, sicurezza e video dell'esercizio stanno in "Dettagli", chiusi.
