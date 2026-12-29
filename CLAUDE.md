@@ -28,3 +28,4 @@
 - L'origine github.io è condivisa con le altre app dell'account: non usare `localStorage.clear()` e non cancellare cache senza il prefisso `palestra-`.
 - Niente contatori di giorni consecutivi: la scheda prevede giorni di recupero.
 - Interfaccia essenziale: spiegazioni, note, sicurezza e video dell'esercizio stanno in "Dettagli", chiusi.
+- Nell'ultima serie di ogni esercizio l'RPE non è preselezionato e va scelto (`vuoleRpe`), tranne nel deload.

@@ -60,7 +60,7 @@ input,select{min-height:44px;font-size:16px;background:var(--bg);border:1px soli
 .passo input{text-align:center;font:600 24px/1 "Barlow Condensed",sans-serif;height:48px;padding:0 2px;-moz-appearance:textfield}.passo input::-webkit-inner-spin-button{appearance:none}
 .passo button{font-size:24px;height:48px;padding:0}
 .due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}.due label,.lab{font-size:14px;color:var(--dim);display:block;margin-bottom:4px}
-.rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}.rpe [aria-pressed=true]{background:var(--ink);color:#15181b}
+.rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}.rpe.manca button{animation:lampo2 .25s 4 alternate}@keyframes lampo2{to{background:var(--hot);color:#1d0d03}}.rpe [aria-pressed=true]{background:var(--ink);color:#15181b}
 .sug{background:#33261c;border-radius:10px;padding:10px 12px;margin:0 0 10px}.avv{background:#3d2420;border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .w{width:100%}
 .dis{display:flex;align-items:center;gap:6px;grid-column:1/-1;margin:-4px 0;font-size:14px;min-height:44px}.dis .pz{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px}.dis b{min-width:30px;padding:5px 7px;border-radius:6px;background:var(--ink);color:#15181b;font:600 18px/1 "Barlow Condensed",sans-serif;text-align:center}.dis button{flex:none}
@@ -180,6 +180,8 @@ function corrente(){const s=aperta(),S=st();if(s)return{...s,del:s.deload};const
 const nser=(e,del)=>del?Math.ceil(e.s/2):e.s;
 const um=e=>e.u=='s'?'s':'rip';
 const rng=e=>e.lo==e.hi?e.lo:e.lo+'-'+e.hi;
+// L'ultima serie decide la progressione: l'RPE va scelto, non dato per buono. Nel deload non conta.
+const vuoleRpe=(e,S,del,ed)=>!del&&ed==null&&S.length==e.s-1;
 const RIR=x=>'RPE '+nf(x)+': '+(x>=10?'non ne avevi più':'ne avevi ancora '+nf(10-x)+(x<=6?' o più':''));
 const sr=e=>e.rpe[0]==e.rpe[1]?e.rpe[0]:e.rpe.join('-');
 const rec=s=>s<60?s+' s':s%60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min':s/60+' min';
@@ -253,14 +255,14 @@ function vOggi(){
     if(open){h+=`<div class="corpo"><div class="chips" style="margin:0 0 8px">`;
       for(let i=0;i<Math.max(n,S.length);i++)h+=S[i]?`<button class="chip on ${ed==i?'ed':''}" id="ch-${e.id}-${i}" data-ed="${e.id}|${i}" aria-label="Modifica serie ${i+1}">${S[i].kg?nf(S[i].kg)+' × ':''}${nf(S[i].r)}${e.u=='s'?' s':''}</button>`:`<span class="chip ${open&&ed==null&&i==S.length?'ora':''}">${g.r}${e.u=='s'?' s':''}</span>`;
       h+='</div>'}
-    if(open){const L=S[S.length-1],b=ed!=null?S[ed]:null,kg=d.kg??b?.kg??L?.kg??g.kg,r=d.r??b?.r??g.r,rp=d.rpe??b?.rpe??g.rpe,senza=e.t=='cl'||e.t=='ela';
+    if(open){const L=S[S.length-1],b=ed!=null?S[ed]:null,kg=d.kg??b?.kg??L?.kg??g.kg,r=d.r??b?.r??g.r,rp=d.rpe??b?.rpe??(vuoleRpe(e,S,c.del,ed)?null:g.rpe),testo=ed!=null?'Salva la serie '+(ed+1):S.length>=n?'Aggiungi una serie extra':'Registra '+(ss?N[e.id]+', ':'')+'serie '+(S.length+1),senza=e.t=='cl'||e.t=='ela';
       // Dopo una serie fuori bersaglio propone il carico della prossima, finché non lo cambi.
       if(L&&ed==null&&S.length<n&&+kg==L.kg){const giu=L.rpe>(c.del?6:e.rpe[1]),su=!c.del&&L.rpe<=6&&e.rpe[1]>7,k=giu?ritocca(e,L.kg,.95):su?ritocca(e,L.kg,1.1):null;
         if(giu||su&&k!=null)h+=`<div class="fasc ${giu?'giu':'su'}"><p>RPE ${nf(L.rpe)}: ${giu?'troppo':'troppo leggera'}${k==null?', fermati prima':''}</p>${k==null?'':`<button id="us-${e.id}" data-usa="${e.id}|${k}">${giu?'Scendi':'Sali'} a ${nf(k)} kg</button>`}</div>`}
       const ps=(k,l,val,s)=>`<div><label for="${k}-${e.id}">${l}</label><div class="passo"><button id="${k}m-${e.id}" data-passo="${e.id}|${k}|-1" aria-label="Meno">−</button><input id="${k}-${e.id}" data-campo="${e.id}|${k}" type="number" inputmode="decimal" step="${s}" min="0" value="${val}"><button id="${k}p-${e.id}" data-passo="${e.id}|${k}|1" aria-label="Più">+</button></div></div>`;
       h+=`<div class="due serie" ${senza?'style="grid-template-columns:minmax(0,1fr)"':''}>${senza?'':ps('kg',e.t=='man'?'Kg per manubrio':e.t=='zav'?'Zavorra, kg':e.t=='land'?'Kg, solo dischi':'Kg',kg,.25)}${ps('r',e.u=='s'?'Secondi':'Ripetizioni'+(e.lato?' '+esc(e.lato):''),r,1)}${conDischi()&&(e.t=='bil'||e.t=='land')?`<div class="dis"><span class="pz" id="di-${e.id}">${dischi(e,+kg||0)}</span>${attr().ez>0&&e.t=='bil'?`<button id="as-${e.id}" data-asta="${e.id}" aria-label="Cambia asta">${qualeAsta(e)=='ez'?'EZ':'Bilanciere'} ⇄</button>`:''}</div>`:''}</div>
-      <span class="lab" id="rir-${e.id}">${e.u=='s'?'RPE: quanto eri vicino al limite':RIR(rp)}</span><div class="rpe">${[6,7,8,9,10].map(x=>`<button id="rp${x}-${e.id}" data-rpe="${e.id}|${x}" aria-pressed="${rp==x}">${x}</button>`).join('')}</div>
-      <button class="hot w" id="reg-${e.id}" data-reg="${e.id}">${ed!=null?'Salva la serie '+(ed+1):S.length>=n?'Aggiungi una serie extra':'Registra '+(ss?N[e.id]+', ':'')+'serie '+(S.length+1)}</button>`;
+      <span class="lab" id="rir-${e.id}">${rp==null?'Ultima serie: quanto era dura?':e.u=='s'?'RPE: quanto eri vicino al limite':RIR(rp)}</span><div class="rpe">${[6,7,8,9,10].map(x=>`<button id="rp${x}-${e.id}" data-rpe="${e.id}|${x}" aria-pressed="${rp==x}">${x}</button>`).join('')}</div>
+      <button class="${rp==null?'':'hot '}w" id="reg-${e.id}" data-reg="${e.id}" data-t="${testo}">${rp==null?'Scegli l’RPE':testo}</button>`;
       if(ss&&ed==null){const f2=x=>f(x)+(x==e),nx=tocca(g_,f2,c.del),dopo=nx&&g_.indexOf(nx)>g_.indexOf(e),rc=dopo?e.rec:e.rec||recG(g_);h+=`<p class="poi">${dopo&&!rc?'Poi subito '+N[nx.id]+', senza pausa':(rc?'Poi recupero '+esc((e.rec&&e.rt)||rec(rc)):'Poi')+(nx?(rc?' e ':' ')+N[nx.id]:rc?'':' superserie finita')}</p>`}
       if(ed!=null)h+=`<div class="due" style="margin:8px 0 0"><button data-ann="${e.id}">Annulla</button><button data-via="${e.id}|${ed}" style="color:var(--bad)">Elimina serie</button></div>`;
       const det=[e.sic&&`<b>Sicurezza.</b> ${esc(e.sic)}`,esc(g.why),!ss&&(e.rec?'Recupero '+esc(e.rt||rec(e.rec))+'.':'Senza recupero.'),e.ss&&(ss?ssNota(g_):esc(e.ss)),esc(e.note||''),esc(e.video||'')].filter(Boolean);
@@ -353,7 +355,7 @@ function scrivi(s){salva('sedute/'+s.id,JSON.parse(JSON.stringify(senzaId(s))))}
 function valori(e){const c=corrente(),d=ui.D[e.id]||{},S=c.serie[e.id]||[],b=d.ed!=null?S[d.ed]:null,g=sugg(e,c.del,c.id);
   return{kg:+(d.kg??b?.kg??S[S.length-1]?.kg??g.kg)||0,r:+(d.r??b?.r??g.r)||0,rpe:+(d.rpe??b?.rpe??g.rpe)}}
 function registra(id){
-  const e=catalogo()[id],v=valori(e),d=ui.D[id]||{};if(!v.r)return $('r-'+id)?.focus();if(!v.kg&&['bil','man','car','land'].includes(e.t))return $('kg-'+id)?.focus();
+  const e=catalogo()[id],v=valori(e),d=ui.D[id]||{};if(!v.r)return $('r-'+id)?.focus();{const c=corrente(),S=c.serie[id]||[],ed=d.ed!=null&&S[d.ed]?d.ed:null;if(d.rpe==null&&vuoleRpe(e,S,c.del,ed)){const R=$('rp6-'+id).parentNode;R.classList.remove('manca');void R.offsetWidth;R.classList.add('manca');return}}if(!v.kg&&['bil','man','car','land'].includes(e.t))return $('kg-'+id)?.focus();
   let s=aperta();if(!s){const c=corrente();s={id:'s'+Date.now().toString(36),tipo:c.tipo,ciclo:c.ciclo,blocco:st().blocco,deload:c.del,inv:!!c.inv,inizio:Date.now(),fine:null,serie:{}}}
   s=JSON.parse(JSON.stringify(s));const L=s.serie[id]??=[];let nuova=false;
   if(d.ed!=null&&L[d.ed]){Object.assign(L[d.ed],v);delete ui.D[id]}
@@ -377,7 +379,7 @@ app.addEventListener('click',ev=>{
   else if(D.passo){const[i,k,s]=D.passo.split('|'),e=catalogo()[i],v=valori(e);let x=v[k];
     const M=k=='kg'&&carichi(e);if(M){x=s>0?M.find(y=>y>x)??x:M.filter(y=>y<x).pop()??x}else x=Math.max(0,x+s*(k=='kg'?2.5:e.u=='s'?5:1));
     (ui.D[i]??={})[k]=x;$(k+'-'+i).value=x;if($('di-'+i)&&k=='kg')$('di-'+i).innerHTML=dischi(e,x);LS.s('palestra1-ui',ui);return}
-  else if(D.rpe){const[i,x]=D.rpe.split('|');(ui.D[i]??={}).rpe=+x;for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q==b);if(catalogo()[i].u!='s')$('rir-'+i).textContent=RIR(+x);LS.s('palestra1-ui',ui);return}
+  else if(D.rpe){const[i,x]=D.rpe.split('|');(ui.D[i]??={}).rpe=+x;for(const q of b.parentNode.children)q.setAttribute('aria-pressed',q==b);$('rir-'+i).textContent=catalogo()[i].u!='s'?RIR(+x):'RPE: quanto eri vicino al limite';{const R=$('reg-'+i);R.textContent=R.dataset.t;R.classList.add('hot');b.parentNode.classList.remove('manca')}LS.s('palestra1-ui',ui);return}
   else if(D.asta){const e=catalogo()[D.asta],a=attr();salva('stato/attrezzi',{...a,usa:{...a.usa,[e.id]:qualeAsta(e)=='ez'?'bar':'ez'}});if(ui.D[e.id])delete ui.D[e.id].kg}
   else if(D.reg){suono();return registra(D.reg)}
   else if(D.via){const[i,n]=D.via.split('|'),s=JSON.parse(JSON.stringify(aperta()));s.serie[i].splice(+n,1);if(!s.serie[i].length)delete s.serie[i];delete ui.D[i];
