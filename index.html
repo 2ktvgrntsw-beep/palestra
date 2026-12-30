@@ -76,7 +76,7 @@ input,select{min-height:44px;font-size:16px;background:var(--bg);border:1px soli
 #timer>div{max-width:1120px;margin:auto;display:flex;align-items:center;gap:8px;padding:7px 16px}
 #timer .tx{flex:1}#timer .num{display:block;font-size:clamp(24px,7vw,34px);white-space:nowrap}#tp{display:block;font-size:14px;line-height:1.25;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tb{position:absolute;left:0;top:0;height:5px;background:var(--ink)}#timer button{background:#1d0d03;color:var(--ink)}#timer.fine{background:var(--ok);animation:lampo .5s 6 alternate}@keyframes lampo{to{background:#fff}}
 nav{position:fixed;left:0;right:0;bottom:0;background:#0f1214;z-index:6;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav a{height:56px;display:grid;place-content:center;justify-items:center;gap:3px;text-decoration:none;color:var(--dim);font-size:14px;font-weight:600}
 nav a[aria-current]{color:var(--hot)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;margin-top:10px}
@@ -105,6 +105,7 @@ dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;paddi
 <a href="#muscoli"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M6 10c4-1.5 8-1.5 12 0M9 10l.5 5L8 21M15 10l-.5 5L16 21"/></svg>Muscoli</a>
 <a href="#progressi"><svg viewBox="0 0 24 24"><path d="M3 19l6-7 4 4 8-11M15 5h6v6"/></svg>Progressi</a>
 <a href="#scheda"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.5 8h5M9.5 12h5M9.5 16h3"/></svg>Scheda</a>
+<a href="#altro"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Altro</a>
 </div></nav>
 <input type="file" id="fi" accept=".json,application/json" hidden>
 <dialog id="dlg"><h3 id="dt"></h3><p id="dm" style="margin-top:8px"></p><div class="row"><button class="hot" id="dy"></button><button id="dn">Annulla</button></div></dialog>
@@ -163,7 +164,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.14',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.15',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -359,14 +360,16 @@ function punti(id){const a=tests().filter(t=>t[id]).map(t=>({d:t.data,v:e1(id,t[
   for(const s of sedute())if(s.fine&&!s.deload&&s.serie?.[id]?.length)a.push({d:giorno(s.inizio),v:Math.max(...s.serie[id].filter(x=>x.r).map(x=>e1(id,x,giorno(s.inizio))))});
   return a.filter(p=>isFinite(p.v)).sort((x,y)=>x.d<y.d?-1:1)}
 const data_=t=>esc(t.etichetta||dt(t.data));
-function vForza(){const p=piano();let h='<div class="gr">';
+// Confronto dei test: ripetizioni vere, ognuna rispetto al test precedente dello stesso esercizio.
+function cartaTest(){const T=tests(),cat=catTutti(),ids=[...new Set([...p_().map(x=>x.id),...T.flatMap(t=>Object.keys(t).filter(i=>t[i]?.r))])];if(!ids.length)return'';
+  const nome=i=>esc((p_().find(x=>x.id==i)?.n||cat[i]?.n||i).replace(/\s*\+?\d+([.,]\d+)?$/,'')),cella=(t,i,n)=>{const x=t[i];if(!x?.r)return'<td>–</td>';const q=T.slice(0,n).filter(y=>y[i]?.r).pop()?.[i],dk=q?x.kg-q.kg:0,dr=q?x.r-q.r:0,f=(d,u)=>d?(d>0?'+':'−')+nf(Math.abs(d))+u:'',d=[f(dk,' kg'),f(dr,' rip.')].filter(Boolean).join(', ');
+    return`<td>${x.kg?(cat[i]?.t=='zav'?'+':'')+nf(x.kg)+' × ':''}${nf(x.r)}${q?`<br><small style="color:var(${dk>=0&&dr>=0&&d?'--ok':'--dim'})">${d||'uguale'}</small>`:''}</td>`};
+  return`<div class="card"><h3>Test</h3>${T.length?`<table class="tt"><tr><th></th>${ids.map(i=>`<th>${nome(i)}</th>`).join('')}</tr>${T.map((t,n)=>`<tr><td>${data_(t)}</td>${ids.map(i=>cella(t,i,n)).join('')}</tr>`).reverse().join('')}</table><p class="dim" style="margin:8px 0 0"><small>Kg × ripetizioni fatte davvero, con il confronto dal test prima.</small></p>`:'<p class="dim" style="margin:8px 0 0">Nessun test registrato.</p>'}</div>`+(p_().length?`<details ${st().ciclo>piano().cicli?'open':''}><summary>Registra un test</summary><form id="ft" style="padding-bottom:16px"><p class="dim">Quante ripetizioni fai tenendone una in canna.</p><div class="due" style="grid-template-columns:repeat(${Math.min(3,p_().length)},minmax(0,1fr));align-items:end">${p_().map((x,i)=>`<div><label for="t${i}">${esc(x.n)}</label><input id="t${i}" type="number" inputmode="numeric" placeholder="rip."></div>`).join('')}</div><button class="w">Salva test di oggi</button></form></details>`:'')}
+function vForza(){const p=piano();let h=cartaTest()+'<h2>Obiettivi</h2><p class="dim" style="margin:-4px 0 10px"><small>Massimali stimati da test e sedute, con qualche kg di errore: conta la tendenza.</small></p><div class="gr">';
   for(const o of p.obiettivi){const a=punti(o.id),u=a[a.length-1],pr=a.slice(0,-1).filter(x=>x.test).pop(),s=o.piu?'+':'',v=u&&Math.round(u.v),dd=pr?v-Math.round(pr.v):0,m=o.da-v;
-    h+=`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${esc(o.n)}</h3><span class="num big">${u?s+v+' kg':'–'}</span></div><div>${pr?`<span style="color:var(${dd>0?'--ok':'--dim'})">${dd>0?'+'+dd+' kg':dd<0?'−'+-dd+' kg':'invariato'} dal test di ${dt(pr.d,{month:'long'})}</span>`:''}</div>
+    h+=`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${esc(o.n)}</h3><span class="num big">${u?'≈ '+s+v+' kg':'–'}</span></div><div>${pr?`<span style="color:var(${dd>0?'--ok':'--dim'})">${dd>0?'+'+dd+' kg':dd<0?'−'+-dd+' kg':'invariato'} dal test di ${dt(pr.d,{month:'long'})}</span>`:''}</div>
     <p class="ob">Obiettivo ${s}${o.da==o.a?o.a:o.da+'-'+o.a} kg${u?m>0?`, <b>${m==1?'manca 1 kg':'mancano '+m+' kg'}</b>`:', <b class="si">raggiunto</b>':''}</p>${a.length>1?`<svg class="g" data-g="${o.id}" role="img" aria-label="Andamento ${esc(o.n)}"></svg>${a.some(x=>x.test)&&a.some(x=>!x.test)?'<small class="dim"><span style="color:var(--gold)">●</span> test &nbsp; <span style="color:var(--hot)">●</span> seduta</small>':''}`:`<p class="dim" style="margin:8px 0 0"><small>${u?'Primo dato, '+dt(u.d)+'. Il grafico parte dal secondo.':'Compare dopo la prima seduta chiusa.'}</small></p>`}</div>`}
-  h+='</div>';const T=tests().slice().reverse(),cat=catalogo();
-  if(p_().length)h+=`<h2>Test</h2>${T.length?`<div class="card"><table class="tt" style="margin:0"><tr><th></th>${p_().map(x=>`<th>${esc(x.n.replace(/\s*\+?\d+([.,]\d+)?$/,''))}</th>`).join('')}</tr>${T.map(t=>`<tr><td>${data_(t)}</td>${p_().map(x=>`<td>${t[x.id]?.r?(t[x.id].kg?(cat[x.id]?.t=='zav'?'+':'')+nf(t[x.id].kg)+' × ':'')+nf(t[x.id].r):'–'}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
-  <details ${st().ciclo>p.cicli?'open':''}><summary>Registra un test</summary><form id="ft" style="padding-bottom:16px"><p class="dim">Quante ripetizioni fai tenendone una in canna.</p><div class="due" style="grid-template-columns:repeat(${Math.min(3,p_().length)},minmax(0,1fr));align-items:end">${p_().map((x,i)=>`<div><label for="t${i}">${esc(x.n)}</label><input id="t${i}" type="number" inputmode="numeric" placeholder="rip."></div>`).join('')}</div><button class="w">Salva test di oggi</button></form></details>`;
-  return h+'<p class="dim" style="margin-top:14px"><small>Massimali stimati, con qualche kg di errore: conta la tendenza.</small></p>'}
+  return h+'</div>'}
 function vSedute(){const S=sedute().filter(s=>s.fine),v=ui.vs&&S.find(s=>s.id==ui.vs);if(v)return vSeduta(v);
   const og=giorno(Date.now()),me=ui.me||og.slice(0,7),[Y,M]=me.split('-').map(Number),n=new Date(Y,M,0).getDate(),vuoti=(new Date(Y,M-1,1).getDay()+6)%7,per={};for(const s of S)(per[giorno(s.inizio)]??=[]).push(s);
   const PV=previste(),pv=Object.fromEntries(PV.map(x=>[x.d,x])),fine=PV[PV.length-1]?.d||og,norm=PV.find(x=>!x.del),ult=PV.filter(x=>!x.del).pop();
@@ -419,16 +422,18 @@ function linea(s,a,o){a=a.slice(-30);const W=s.clientWidth||300,H=124,vs=a.map(p
 function grafici(){for(const s of document.querySelectorAll('svg.g')){if(s.dataset.c)linea(s,misure(s.dataset.c));else if(s.dataset.e){const[i,k]=s.dataset.e.split('|');linea(s,serieDi(catTutti()[i],k))}else linea(s,punti(s.dataset.g),piano().obiettivi.find(x=>x.id==s.dataset.g))}}
 
 /* --- Scheda --- */
-function vScheda(){const p=piano(),S=st(),x=ui.sed,GS=gruppi(p.sedute[x].es),NS=sigle(GS);
+function vScheda(){const p=piano(),x=ui.sed,GS=gruppi(p.sedute[x].es),NS=sigle(GS);
   return`<div id="stato"></div><h1>Scheda</h1>
   <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="abc">${['A','B','C'].map(k=>`<button id="sc${k}" data-sed="${k}" aria-pressed="${k==x}">${k}</button>`).join('')}</div><div class="card"><h3>${esc(p.sedute[x].t)}</h3>${GS.map(g=>{const r=g.map(e=>`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${NS[e.id]}</i>${esc(e.n)}</b><br><span style="color:var(--gold)">${e.s} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,sugg(e,false).kg))}</span><span class="dim">, RPE ${sr(e)}${g.length>1||!e.rec?'':', '+esc(e.rt||rec(e.rec))}${e.cicli?', a turni alterni':''}</span></div>`).join('');
     return g.length>1?`<div class="ss" style="margin:10px 0"><header><h3><strong>Superserie</strong>${recG(g)?`<span>${esc(g.find(x=>x.rec==recG(g)).rt||rec(recG(g)))} a fine giro</span>`:''}</h3></header><div style="padding:0 14px">${r}</div></div>`:r}).join('')}</div></div>
-  <div><h2 style="margin-top:14px">Regole</h2>${p.testi.map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}
-  <h2>Prossima seduta</h2><form class="card" id="fs"><div class="due"><div><label for="spr">Seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div><div><label for="sde">Carichi</label><select id="sde"><option value="">Normali</option><option value="1" ${inDel(S)?'selected':''}>Deload</option></select></div></div></form>
-  <h2>I tuoi dati</h2><p class="dim">Solo su questo telefono. ${ultimoB()?'Ultimo backup '+dt(ultimoB())+(daSalvare()?', '+daSalvare()+(daSalvare()==1?' seduta':' sedute')+' da salvare':', tutto salvato')+'.':'Nessun backup.'}</p><div class="row"><button class="w hot" id="file">Salva backup</button></div><div class="due" style="margin-top:10px"><button id="backup">Copia per Claude</button><button id="imp">Importa file</button></div><p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
+  </div>`}
+/* --- Altro: prossima seduta, dati, regole --- */
+function vAltro(){const p=piano(),S=st();return`<div id="stato"></div><h1>Altro</h1><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><h2 style="margin-top:14px">Prossima seduta</h2><form class="card" id="fs"><div class="due"><div><label for="spr">Seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div><div><label for="sde">Carichi</label><select id="sde"><option value="">Normali</option><option value="1" ${inDel(S)?'selected':''}>Deload</option></select></div></div></form>
+  <h2>I tuoi dati</h2><p class="dim">Solo su questo telefono. ${ultimoB()?'Ultimo backup '+dt(ultimoB())+(daSalvare()?', '+daSalvare()+(daSalvare()==1?' seduta':' sedute')+' da salvare':', tutto salvato')+'.':'Nessun backup.'}</p><div class="row"><button class="w hot" id="file">Salva backup</button></div><div class="due" style="margin-top:10px"><button id="backup">Copia per Claude</button><button id="imp">Importa file</button></div></div>
+  <div><h2 style="margin-top:14px">Regole della scheda</h2>${p.testi.map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}<p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
 
 /* --- disegno e azioni --- */
-const V={oggi:vOggi,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda};
+const V={oggi:vOggi,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
 const vista=()=>V[location.hash.slice(1)]?location.hash.slice(1):'oggi';
 function disegna(forza){
   if(!piano()){const casa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
