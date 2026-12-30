@@ -1,7 +1,7 @@
 // node test/progressione.js : controlla le regole di progressione contenute in index.html
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),a=h.indexOf('/*CORE'),b=h.indexOf('/*END*/');
-const{proponi,combina,totali}=new Function(h.slice(a,b)+';return{proponi,combina,totali}')(),M=[5,10,12.5,15,20,25];
+const{proponi,combina,totali,partenza}=new Function(h.slice(a,b)+';return{proponi,combina,totali,partenza}')(),M=[5,10,12.5,15,20,25];
 const S=(kg,rpe,...r)=>r.map(x=>({kg,r:x,rpe})),bil={t:'bil',s:3,lo:5,hi:8,kg:60,rpe:[7,8]},man={t:'man',s:3,lo:8,hi:10,kg:15,rpe:[8,8]};
 const prova=(n,e,del,L,kg,r,prec,V)=>{const p=proponi(e,del,L,V||(e.t=='man'?M:null),prec);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
 prova('prima volta dal limite basso',bil,false,[],60,5);
@@ -45,4 +45,5 @@ prova('landmine: +2,5, solo dischi',{...bil,t:'land'},false,S(10,8,8,8,8),12.5,5
 prova('landmine: deload senza il peso dell’asta',{...bil,t:'land'},true,S(10,8,5,5,5),7.5,5,[],V);
 prova('carrucola: +2,5',{...bil,t:'car'},false,S(24,8,8,8,8),26.5,5);
 prova('zavorra: +2,5',{...bil,t:'zav'},false,S(5,8,8,8,8),7.5,5);
+assert.deepStrictEqual([[[25,5,6]],[[45,6,7]],[[45,6,10]],[[45,3,7]],[]].map(D=>partenza({kg:40,lo:5,rpe:[7,8]},D.map(([kg,r,rpe])=>({kg,r,rpe})))),[40,45,40,40,40]);console.log('ok  partenza dopo il deload');
 console.log('Tutto a posto');
