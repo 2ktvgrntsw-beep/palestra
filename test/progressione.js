@@ -1,7 +1,7 @@
 // node test/progressione.js : controlla le regole di progressione contenute in index.html
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),a=h.indexOf('/*CORE'),b=h.indexOf('/*END*/');
-const{proponi,combina,totali,partenza}=new Function(h.slice(a,b)+';return{proponi,combina,totali,partenza}')(),M=[5,10,12.5,15,20,25];
+const{proponi,combina,totali,partenza,fatica}=new Function(h.slice(a,b)+';return{proponi,combina,totali,partenza,fatica}')(),M=[5,10,12.5,15,20,25];
 const S=(kg,rpe,...r)=>r.map(x=>({kg,r:x,rpe})),bil={t:'bil',s:3,lo:5,hi:8,kg:60,rpe:[7,8]},man={t:'man',s:3,lo:8,hi:10,kg:15,rpe:[8,8]};
 const prova=(n,e,del,L,kg,r,prec,V)=>{const p=proponi(e,del,L,V||(e.t=='man'?M:null),prec);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
 prova('prima volta dal limite basso',bil,false,[],60,5);
@@ -12,7 +12,11 @@ prova('oltre RPE: ripeti',bil,false,S(60,10,8,8,8),60,8);
 prova('serie mancanti: ripeti',bil,false,S(60,8,6,6),60,6);
 prova('troppo leggero: +10%',bil,false,S(60,6,5,5,5),65,5);
 prova('manubri: 3 oltre il range',man,false,S(15,8,10,10,10),15,11);
-prova('manubri: poi il successivo',man,false,S(15,8,13,13,13),20,8);
+prova('manubri: poi il successivo',man,false,S(15,8,13,13,13),20,5);
+prova('manubri: salto piccolo, minimo del range',{...man,lo:8,hi:20},false,S(20,8,23,23,23),25,8);
+prova('manubri: dopo il salto si risale da sotto il range',man,false,S(20,8,5,5,5),20,6,S(15,8,13,13,13));
+prova('manubri: sotto il range ma in crescita non è stallo',man,false,S(20,8,6,6,6),20,7,S(20,8,5,5,5));
+prova('ripartenza scritta nella scheda',{...bil,rip:7},false,S(60,8,8,8,8),62.5,7);
 prova('manubri al massimo: resta',man,false,S(25,8,13,13,13),25,13);
 prova('volume fisso: sale solo a RPE 7',{t:'cl',s:3,lo:5,hi:6,kg:0,rpe:[8,8],fermo:1},false,S(0,8,5,5,5),0,5);
 prova('secondi a passi di 5',{t:'car',s:3,lo:25,hi:35,kg:5,rpe:[8,8],u:'s'},false,S(5,8,25,25,25),5,30);
@@ -25,7 +29,7 @@ prova('stallo anche con serie incomplete',bil,false,S(100,10,3,3),90,5,S(100,10,
 prova('stallo a carichi diversi: ripeti',bil,false,S(100,10,3,3,3),100,5,S(97.5,10,4,4,4));
 prova('stallo leggero: almeno un passo',bil,false,S(10,10,3,3,3),7.5,5,S(10,10,3,3,3));
 prova('stallo manubri: il precedente',man,false,S(15,10,6,6,6),12.5,8,S(15,10,6,6,6));
-prova('stallo al manubrio minimo: resta',man,false,S(5,10,6,6,6),5,8,S(5,10,6,6,6));
+prova('stallo al manubrio minimo: resta, ripeti quelle fatte',man,false,S(5,10,6,6,6),5,6,S(5,10,6,6,6));
 prova('stallo zavorra: fino a corpo libero',{t:'zav',s:3,lo:4,hi:6,kg:2.5,rpe:[8,8]},false,S(2.5,10,3,3,3),0,4,S(2.5,10,3,3,3));
 prova('partenza sotto il range: non è stallo',{...bil,da:3},false,S(60,8,4,4,4),60,5,S(60,8,3,3,3));
 // Dischi di prova, una coppia per tipo: per lato 0, 2, 5, 7, 10, 12, 15, 17
@@ -46,4 +50,7 @@ prova('landmine: deload senza il peso dell’asta',{...bil,t:'land'},true,S(10,8
 prova('carrucola: +2,5',{...bil,t:'car'},false,S(24,8,8,8,8),26.5,5);
 prova('zavorra: +2,5',{...bil,t:'zav'},false,S(5,8,8,8,8),7.5,5);
 assert.deepStrictEqual([[[25,5,6]],[[45,6,7]],[[45,6,10]],[[45,3,7]],[]].map(D=>partenza({kg:40,lo:5,rpe:[7,8]},D.map(([kg,r,rpe])=>({kg,r,rpe})))),[40,45,40,40,40]);console.log('ok  partenza dopo il deload');
+const po=proponi({...bil,kg:50},false,[],V);assert.deepStrictEqual([po.kg,po.manca],[50,44]);console.log('ok  dischi mancanti: il carico non si abbassa');
+{const e=bil,g=S(60,8,6,6,6),X=(n,L,prec)=>Array.from({length:n},()=>({e,L,prec}));
+assert.deepStrictEqual([fatica([...X(7,g,g),...X(2,S(60,9,6,6,6),g)]).alta,fatica([...X(6,g,g),...X(3,S(60,8,5,5,5),g)]).alta,fatica(X(3,S(60,10,3,3,3),g)).alta,fatica(X(9,S(62.5,8,5,5,5),g)).n],[false,true,false,0]);console.log('ok  fatica')}
 console.log('Tutto a posto');
