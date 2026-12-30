@@ -91,7 +91,7 @@ button.w+.li,.tt{margin-top:16px}.ob{color:var(--dim);margin:2px 0 0}.ob b{color
 .ser i{font-style:normal;background:var(--up);border-radius:8px;min-width:50px;padding:4px 6px;text-align:center;line-height:1.2}.ser i b{display:block;font:600 18px/1.1 "Barlow Condensed",sans-serif}.ser i small{font-size:13px;color:var(--dim)}.ser i .su{color:var(--bad)}
 .tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.tt th{font-size:14px;font-weight:500;color:var(--dim);text-align:right;padding:4px 0 8px}.tt td{border-top:1px solid var(--line);padding:11px 0;text-align:right;font-weight:600;white-space:nowrap}.tt :first-child{text-align:left}.tt td:first-child{font-weight:400}
 svg.g{width:100%;height:124px;display:block;overflow:visible;margin-top:8px}svg.g text{fill:var(--ink);stroke:var(--card);stroke-width:4px;paint-order:stroke;font:14px Barlow,sans-serif}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}.cal small{text-align:center;color:var(--dim)}.cal .g{min-height:46px;padding:4px 2px;border-radius:8px;background:var(--up);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font:500 14px/1.1 Barlow,sans-serif;font-style:normal;color:var(--dim)}.cal .g b{font:600 18px/1 "Barlow Condensed",sans-serif}.cal .f{background:none}.cal .s{background:var(--hot);color:#1d0d03}.cal .o{outline:2px solid var(--ink)}.mese{text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}.cal small{text-align:center;color:var(--dim)}.cal .g{min-height:46px;padding:4px 2px;border-radius:8px;background:var(--up);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font:500 14px/1.1 Barlow,sans-serif;font-style:normal;color:var(--dim)}.cal .g b{font:600 18px/1 "Barlow Condensed",sans-serif}.cal .f{background:none}.cal .s{background:var(--hot);color:#1d0d03}.cal .pv{background:none;border:1.5px dashed var(--hot);padding:3px 1px}.cal .pv b{color:var(--gold)}.cal .dl{border-color:var(--dim)}.cal .dl b{color:var(--dim)}.cal .o{outline:2px solid var(--ink)}.mese{text-transform:capitalize}
 .rc{font-size:13px;white-space:nowrap}.chip small{font:500 12px/1 Barlow,sans-serif}.chip.on{gap:3px;align-content:center}.ved{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.pro{margin:2px 0 0;font-size:15px;color:var(--dim)}
 .mr{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}.mr.nk{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 44px}.mr input,.mr select{width:100%;text-align:center;padding:8px 4px}.mr button{padding:0;min-height:44px}.mr.te{font-size:14px;color:var(--dim);text-align:center}
 .card>h3+.li,.card>.row+.li{margin-top:10px}.li .txt{color:var(--dim);font-weight:500}
@@ -163,7 +163,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.13',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.14',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -272,10 +272,23 @@ const fattoTxt=(e,L)=>{const k=[],u=e.u=='s'?' s':'';for(const x of L){const g=k
   return k.map(g=>`${g.r.length} serie ${g.r.every(r=>r==g.r[0])?'da '+nf(g.r[0])+u:'('+g.r.map(r=>nf(r)).join(', ')+u+')'}${g.kg?' con '+car(e,g.kg):''}`).join('; ')}
 
 /* --- Oggi --- */
-/* --- regole scritte nella scheda: piano.regole {riposo: giorni, deloadDa: giri, avvicinamento: [quote del carico]} --- */
+/* --- regole scritte nella scheda: piano.regole {riposo: giorni, deloadDa: giri, avvicinamento: [quote del carico], settimana: sedute, minuti: durata voluta} --- */
 const regole=()=>piano().regole||{};
 // Giorni di calendario dall'ultima seduta chiusa, se sono meno del recupero previsto.
 function pocoRiposo(){const u=sedute().filter(s=>s.fine).pop(),g=regole().riposo;if(!u||!g)return null;const d=Math.round((new Date(giorno(Date.now())+'T12:00')-new Date(giorno(u.inizio)+'T12:00'))/864e5);return d>=0&&d<=g?{d,u}:null}
+// Sedute previste su date vere, dalla prossima ai test. Solo indicative: si ricalcolano da quelle fatte davvero.
+function previste(){const n=regole().settimana;if(!n)return[];const S=st(),passo=(regole().riposo||0)+1,ap=aperta(),F=sedute(),out=[],per={},lun=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return giorno(x.getTime())};
+  let k='ABC'.indexOf(S.prossima),c=S.ciclo,del=!!S.del;const avanti=()=>{if(k==2){c++;del=false}k=(k+1)%3};
+  if(ap&&(ap.blocco||2)==(S.blocco||2)){k='ABC'.indexOf(ap.tipo);c=ap.ciclo;avanti()}
+  for(const s of F){const w=lun(s.inizio);per[w]=(per[w]||0)+1}
+  const oggi=new Date();oggi.setHours(12,0,0,0);let d=new Date(oggi);const u=F[F.length-1];if(u){const m=new Date(giorno(u.inizio)+'T12:00');m.setDate(m.getDate()+passo);if(m>d)d=m}
+  while(c<=piano().cicli+1&&out.length<200){const w=lun(d.getTime());if((per[w]||0)<n){per[w]=(per[w]||0)+1;out.push({d:giorno(d.getTime()),tipo:'ABC'[k],del:isDel(c)||del,c});avanti();d.setDate(d.getDate()+passo)}else d.setDate(d.getDate()+1)}
+  return out}
+// Durata stimata in minuti senza riscaldamento: 40 s a serie (per lato) più i recuperi, corretta con le durate vere.
+const grezza=es=>es.reduce((t,e)=>t+e.s*((e.rec||0)+(e.u=='s'?e.lo:40)*(e.lato?2:1)),0)/60;
+function durataStimata(es){const cat=catTutti(),R=sedute().filter(s=>s.fine&&!s.deload).slice(-6).map(s=>{const L=Object.entries(s.serie).filter(([i])=>cat[i]).map(([i,x])=>({...cat[i],s:x.length}));return(s.fine-s.inizio)/6e4/grezza(L)}).filter(x=>x>.5&&x<2).sort((a,b)=>a-b);return grezza(es)*(R.length>2?R[R.length>>1]:1)}
+// Gruppi da saltare, dal fondo, per stare nella durata voluta. I primi tre restano sempre.
+function daSaltare(GR){const m=regole().minuti;let G=[...GR];if(!m)return[];while(G.length>3&&durataStimata(G.flat())>m+3)G.pop();return GR.slice(G.length).flat()}
 // Deload anticipato: dopo abbastanza giri, a inizio giro, se nell'ultimo la fatica è alta.
 function deloadPrima(){const S=st(),da=regole().deloadDa;if(!da||inDel(S)||S.prossima!='A')return null;const T=sedute().filter(s=>s.fine&&(s.blocco||2)==(S.blocco||2)),i=T.map(s=>!!s.deload).lastIndexOf(true),F=T.slice(i+1);if(F.length<da*3)return null;
   const cat=catTutti(),C=F.slice(-3).flatMap((s,j)=>Object.keys(s.serie).filter(id=>cat[id]).map(id=>({e:cat[id],L:s.serie[id],prec:F.slice(0,F.length-3+j).filter(x=>x.serie[id]?.length).pop()?.serie[id]}))),f=fatica(C);return f.alta?f:null}
@@ -286,7 +299,8 @@ function vOggi(){
   const c=corrente(),GR=gruppi(lista(c.tipo,c.ciclo,c.inv)),es=GR.flat(),N=sigle(GR),tot=es.reduce((a,e)=>a+nser(e,c.del),0),f=e=>c.serie[e.id]?.length||0,fatte=es.reduce((a,e)=>a+f(e),0),att=!!c.id;
   const p=conta(es,e=>nser(e,c.del)),q=conta(es,f),v={};for(const m in p)v[m]=q[m]?.25+.75*Math.min(1,q[m]/p[m]):.1;
   const mancano=es.reduce((a,e)=>a+Math.max(0,nser(e,c.del)-f(e)),0);
-  let h=`<div class="cols"><div><div id="stato"></div><h1>Seduta ${c.tipo}</h1><p class="dim" style="margin-bottom:8px">${esc(piano().sedute[c.tipo].t)}${c.del&&att?', deload':''}</p>`;
+  let h=`<div class="cols"><div><div id="stato"></div><h1>Seduta ${c.tipo}</h1><p class="dim" style="margin-bottom:8px">${esc(piano().sedute[c.tipo].t)}${c.del&&att?', deload':''}${!att&&!c.del&&regole().minuti?', circa '+Math.round(durataStimata(es)/5)*5+' min':''}</p>`;
+  const via=att||c.del?[]:daSaltare(GR);if(via.length)h+=`<p class="dim" style="margin:-4px 0 10px"><small>Se hai solo ${regole().minuti} min salta ${via.map(e=>N[e.id]).join(', ')}.</small></p>`;
   const abc=`<div class="abc">${['A','B','C'].map(x=>`<button id="sel${x}" data-tipo="${x}" aria-pressed="${x==c.tipo}">${x}</button>`).join('')}</div>`,nb=daSalvare();
   const musc=`<details class="inf mus" id="mo" ${ui.mo||innerWidth>=860?'open':''}><summary>Muscoli di questa seduta</summary>${figura(v,1)}<p class="dim" style="text-align:center">${MU.filter(m=>p[m]).sort((a,b)=>p[b]-p[a]).map(m=>`<span style="white-space:nowrap">${m} ${att?nf(q[m]||0)+'/':''}${nf(p[m])}</span>`).join(' · ')}</p></details>`;
   if(att)h+=`<div class="row" style="margin-bottom:2px;flex-wrap:nowrap"><div class="barra" style="flex:1"><i style="width:${Math.min(100,fatte/tot*100)}%"></i></div><b>${fatte} di ${tot} serie</b></div>`+musc;
@@ -355,9 +369,10 @@ function vForza(){const p=piano();let h='<div class="gr">';
   return h+'<p class="dim" style="margin-top:14px"><small>Massimali stimati, con qualche kg di errore: conta la tendenza.</small></p>'}
 function vSedute(){const S=sedute().filter(s=>s.fine),v=ui.vs&&S.find(s=>s.id==ui.vs);if(v)return vSeduta(v);
   const og=giorno(Date.now()),me=ui.me||og.slice(0,7),[Y,M]=me.split('-').map(Number),n=new Date(Y,M,0).getDate(),vuoti=(new Date(Y,M-1,1).getDay()+6)%7,per={};for(const s of S)(per[giorno(s.inizio)]??=[]).push(s);
-  let h=`<div class="card"><div class="row sp" style="flex-wrap:nowrap"><button id="mem" data-me="-1" aria-label="Mese prima">‹</button><h3 class="mese">${dt(new Date(Y,M-1,1).getTime(),{month:'long',year:'numeric'})}</h3><button id="mep" data-me="1" aria-label="Mese dopo" ${me>=og.slice(0,7)?'disabled':''}>›</button></div><div class="cal">${['lun','mar','mer','gio','ven','sab','dom'].map(g=>`<small>${g}</small>`).join('')}${'<i></i>'.repeat(vuoti)}`;
-  for(let d=1;d<=n;d++){const k=me+'-'+String(d).padStart(2,'0'),L=per[k],c='g'+(k==og?' o':'')+(k>og?' f':'');h+=L?`<button class="${c} s" data-vs="${esc(L[L.length-1].id)}" aria-label="${dt(k)}, seduta ${L.map(s=>s.tipo).join(' e ')}"><span>${d}</span><b>${L.map(s=>s.tipo).join(' ')}</b></button>`:`<i class="${c}"><span>${d}</span></i>`}
-  h+='</div></div>';if(!S.length)return h+'<p class="dim">Le ultime sedute compaiono dopo la prima seduta chiusa.</p>';
+  const PV=previste(),pv=Object.fromEntries(PV.map(x=>[x.d,x])),fine=PV[PV.length-1]?.d||og,norm=PV.find(x=>!x.del),ult=PV.filter(x=>!x.del).pop();
+  let h=`<div class="card"><div class="row sp" style="flex-wrap:nowrap"><button id="mem" data-me="-1" aria-label="Mese prima">‹</button><h3 class="mese">${dt(new Date(Y,M-1,1).getTime(),{month:'long',year:'numeric'})}</h3><button id="mep" data-me="1" aria-label="Mese dopo" ${me>=fine.slice(0,7)?'disabled':''}>›</button></div><div class="cal">${['lun','mar','mer','gio','ven','sab','dom'].map(g=>`<small>${g}</small>`).join('')}${'<i></i>'.repeat(vuoti)}`;
+  for(let d=1;d<=n;d++){const k=me+'-'+String(d).padStart(2,'0'),L=per[k],c='g'+(k==og?' o':'')+(k>og?' f':'');h+=L?`<button class="${c} s" data-vs="${esc(L[L.length-1].id)}" aria-label="${dt(k)}, seduta ${L.map(s=>s.tipo).join(' e ')}"><span>${d}</span><b>${L.map(s=>s.tipo).join(' ')}</b></button>`:pv[k]?`<i class="${c} pv ${pv[k].del?'dl':''}" title="${dt(k)}, prevista ${pv[k].tipo}${pv[k].del?', deload':''}"><span>${d}</span><b>${pv[k].tipo}</b></i>`:`<i class="${c}"><span>${d}</span></i>`}
+  h+='</div>'+(PV.length?`<p class="dim" style="margin:10px 0 0"><small>Tratteggiate le sedute previste: non sono vincolanti e si spostano da sole.${PV[0].del&&norm?' Carichi normali da '+dt(norm.d,{weekday:'long',day:'numeric',month:'long'})+'.':''}${ult?' Test intorno al '+dt(fine,{day:'numeric',month:'long'})+'.':''}</small></p>`:'')+'</div>';if(!S.length)return h+'<p class="dim">Le ultime sedute compaiono dopo la prima seduta chiusa.</p>';
   return h+`<div class="card"><h3>Ultime sedute</h3>${S.slice(ui.tutte?0:-4).reverse().map(s=>`<button class="li ese" data-vs="${esc(s.id)}"><span class="nm">${dt(s.inizio,{weekday:'short',day:'numeric',month:'short'})}, seduta ${s.tipo}<br><small class="dim">${durata(s)}${s.deload?', deload':''}</small></span><span class="dim">›</span></button>`).join('')}${S.length>4?`<button class="w" id="tutte">${ui.tutte?'Mostra solo le ultime':'Mostra tutte ('+S.length+')'}</button>`:''}</div>`}
 /* --- storico di un esercizio: sedute chiuse e test, dal più vecchio --- */
 function storia(id){return sedute().filter(s=>s.fine&&s.serie?.[id]?.length).map(s=>({d:giorno(s.inizio),L:s.serie[id],del:!!s.deload})).concat(tests().filter(t=>t[id]?.r).map(t=>({d:t.data,L:[t[id]],test:1,et:t.etichetta}))).sort((a,b)=>a.d<b.d?-1:1)}

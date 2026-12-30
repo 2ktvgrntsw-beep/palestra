@@ -14,7 +14,7 @@
 ## Dati (localStorage, chiave `palestra1`)
 - `piano.attuale`: sedute A/B/C. Esercizio: `id, n, s, lo, hi, kg, t, rpe, rec, m`; facoltativi `note, sic, video, lato, u, ss, da, cicli, fermo, rt, rip, dmax`. `rip`: ripetizioni da cui ripartire dopo un aumento di carico; `dmax`: disco più grande usabile al landmine.
   `t`: `bil` bilanciere, `man` manubri, `car` carrucola, `land` landmine, `zav` zavorra, `cl` corpo libero, `ela` elastico. `m`: muscolo = 1 diretto, 0,5 in aiuto. `cicli`: `d` dispari, `p` pari.
-- `piano.regole` (facoltativo): `riposo` giorni minimi tra sedute, `deloadDa` giri dopo i quali proporre il deload se la fatica è alta, `avvicinamento` quote del carico per il primo esercizio (0 = asta vuota). Le regole vengono dalla scheda: senza il campo la funzione è spenta.
+- `piano.regole` (facoltativo): `riposo` giorni minimi tra sedute, `deloadDa` giri dopo i quali proporre il deload se la fatica è alta, `avvicinamento` quote del carico per il primo esercizio (0 = asta vuota), `settimana` sedute a settimana (calendario previsto, mai vincolante: `previste`), `minuti` durata voluta (cosa saltare: `daSaltare`). Le regole vengono dalla scheda: senza il campo la funzione è spenta.
 - Superserie: stessa etichetta `ss` (o esercizi vicini con `ss` se il primo ha `rec` 0). I numeri 1, 2, 3A, 3B sono calcolati da `sigle`, non salvati.
 - `piano.archivio`: esercizi `{id: esercizio}` delle schede precedenti, riempito all'importazione: serve allo storico. Per leggere lo storico usa `catTutti`, non `catalogo`.
 - `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C). A schermo non si nominano blocchi e cicli.
