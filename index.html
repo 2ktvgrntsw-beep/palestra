@@ -116,7 +116,7 @@ dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;paddi
 const $=i=>document.getElementById(i),app=$('app');
 /*CORE regole di progressione, provate da test/progressione.js*/
 const nf=(x,d=1)=>Number(x).toLocaleString('it-IT',{maximumFractionDigits:d});
-const car=(e,kg)=>e.t=='ela'?'elastico medio':e.t=='cl'&&!kg?'corpo libero':e.t=='zav'?(kg?'+'+nf(kg)+' kg':'corpo libero'):e.t=='man'?'2 × '+nf(kg)+' kg':nf(kg)+' kg';
+const car=(e,kg)=>e.t=='ela'?'elastico medio':e.t=='cl'&&!kg?'corpo libero':e.t=='zav'?(kg?'+'+nf(kg)+' kg':'corpo libero'):nf(kg)+' kg';
 // Dischi: {peso: coppie}. Per ogni carico possibile su un lato, la combinazione con meno dischi (chiavi in centesimi di kg).
 function combina(dischi){let M=new Map([[0,[]]]);
   for(const d of Object.keys(dischi).map(Number).sort((a,b)=>b-a)){const N=new Map(M);for(const[k,v]of M)for(let i=1;i<=dischi[d];i++){const q=k+Math.round(d*100)*i,w=[...v,...Array(i).fill(d)];if(!N.has(q)||N.get(q).length>w.length)N.set(q,w)}M=N}return M}
@@ -166,7 +166,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.17',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.18',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}

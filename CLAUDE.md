@@ -33,5 +33,6 @@
 - Niente contatori di giorni consecutivi: la scheda prevede giorni di recupero.
 - La pagina Scheda contiene solo la scheda: impostazioni, dati, regole e versione stanno in Altro.
 - I test sono dati reali e vengono prima; i massimali vanno sempre indicati come stime.
+- Manubri: si scrive solo il peso di uno ("15 kg"), mai "2 × 15 kg".
 - Interfaccia essenziale: spiegazioni, note, sicurezza e video dell'esercizio stanno in "Dettagli", chiusi.
 - Nell'ultima serie di ogni esercizio l'RPE non è preselezionato e va scelto (`vuoleRpe`), tranne nel deload.
