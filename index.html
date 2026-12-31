@@ -101,6 +101,8 @@ svg.g{width:100%;height:124px;display:block;overflow:visible;margin-top:8px}svg.
 .card>h3+.li,.card>.row+.li{margin-top:10px}.li .txt{color:var(--dim);font-weight:500}
 .li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
 details{background:var(--card);border-radius:14px;margin-bottom:10px;padding:0 16px}summary{padding:14px 0;cursor:pointer;font:600 22px/1.1 "Barlow Condensed",sans-serif}details ul{margin:0;padding:0 0 14px 18px}details li{margin-bottom:7px}
+.reg{padding:2px 14px}.reg details{background:none;border-radius:0;margin:0;padding:0}.reg details+details{border-top:1px solid var(--line)}.reg summary{font:500 16px/1.3 Barlow,sans-serif;padding:12px 0;min-height:44px}
+details.rg{display:block;background:none;border-radius:0;margin:0;padding:0}.rg summary{display:flex;align-items:center;gap:10px;font:400 16px/1.5 Barlow,sans-serif;padding:10px 0;list-style:none}.rg summary::-webkit-details-marker{display:none}.rg summary>span{flex:1}.rg summary b{font-weight:600}.rg summary::after{content:'›';color:var(--dim);font-size:20px;transition:transform .2s}.rg[open] summary::after{transform:rotate(90deg)}.rg h4{margin:4px 0;font:600 15px/1.3 Barlow,sans-serif}.rg ol,.rg ul{padding:0 0 4px 20px;margin:0;font-size:15px}.rg li{margin-bottom:5px}.rg p{margin:0 0 8px;font-size:15px}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:20px;max-width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#000a}
 </style>
 <div id="timer" hidden role="timer"><i id="tb"></i><div><span class="tx"><span class="num" id="tt">0:00</span><span id="tp"></span></span><button id="t30">+30 s</button><button id="tx">Salta</button></div></div>
@@ -176,7 +178,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.19',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.20',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -314,6 +316,9 @@ function avvicina(e,kg){const A=regole().avvicinamento;if(!A||e.t!='bil'||!kg)re
 const correzioni=id=>[...(tutti('stato').tecnica?.[id]||[])].sort((a,b)=>a.d<b.d?1:-1);
 // Unione per esercizio e data: a parità vince b.
 function fondiTecnica(a={},b={}){const q={...a};for(const i in b)q[i]=[...(a[i]||[]).filter(x=>!b[i].some(y=>y.d==x.d)),...b[i]];return q}
+// Contenuto di "Come si esegue", uguale in Oggi e in Scheda. nv = correzioni dell'ultimo video.
+function esecuzione(e,perche,g_){const vd=correzioni(e.id),nv=vd[0]?.v?.length||0,det=[e.sic&&`<b>Sicurezza.</b> ${esc(e.sic)}`,esc(perche),e.ss&&(g_.length>1?ssNota(g_):esc(e.ss)),esc(e.note||''),!vd.length&&esc(e.video||'')].filter(Boolean);
+  return{nv,t:`${vd.slice(0,2).map((x,i)=>`<h4>${i?'Video prima':'Dal tuo video'}, ${dt(x.d)}</h4><ul>${(x.v||[]).map(y=>`<li><span class="err">${esc(y.e)}</span><br>${esc(y.c)}</li>`).join('')}${x.ok?`<li>Va bene: ${esc(x.ok)}</li>`:''}</ul>`).join('')}${e.come?.length?`${vd.length?'<h4>Esecuzione</h4>':''}<ol>${e.come.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}${det.map(t=>`<p>${t}</p>`).join('')}<button class="txt" data-storia="${e.id}">Storico di questo esercizio</button>`}}
 function vOggi(){
   const fatta=appenaChiusa();if(fatta)return vFatta(fatta);
   const c=corrente(),GR=gruppi(lista(c.tipo,c.ciclo,c.inv)),es=GR.flat(),N=sigle(GR),tot=es.reduce((a,e)=>a+nser(e,c.del),0),f=e=>c.serie[e.id]?.length||0,fatte=es.reduce((a,e)=>a+f(e),0),att=!!c.id;
@@ -330,7 +335,7 @@ function vOggi(){
   for(const g_ of GR){const ss=g_.length>1;if(ss){const nx=tocca(g_,f,c.del),mx=Math.max(...g_.map(x=>nser(x,c.del)));
     h+=`<div class="ss"><header><h3><strong>Superserie</strong><span>${nx?'giro '+(f(nx)+1)+' di '+mx:'completa'}</span></h3></header>`}
   for(const e of g_){const S=c.serie[e.id]||[],n=nser(e,c.del),g=sugg(e,c.del,c.id),open=ap==e.id,d=ui.D[e.id]||{},ed=open&&d.ed!=null&&S[d.ed]?d.ed:null,vis=open&&ed==null&&S[d.ved]?d.ved:null,chiusa=ed==null&&S.length>=n&&!d.extra;
-    h+=`<section class="es ${S.length>=n?'fatto':''}" id="es-${e.id}"><button id="ap-${e.id}" data-apri="${e.id}" aria-expanded="${open}"><h3><i class="nu" style="font-style:normal">${N[e.id]}</i><strong>${esc(e.n)}</strong><span>${S.length}/${n}</span></h3><span class="dim">${!open&&S.length?'Fatto '+fattoTxt(e,S):`${n} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,g.kg))}, RPE ${c.del?'max 6':sr(e)} <small class="rc">(${recTxt(e,g_)})</small>`}</span></button>`;
+    h+=`<section class="es ${S.length>=n?'fatto':''}" id="es-${e.id}"><button id="ap-${e.id}" data-apri="${e.id}" aria-expanded="${open}"><h3><i class="nu" style="font-style:normal">${N[e.id]}</i><strong>${esc(e.n)}</strong><span>${S.length}/${n}</span></h3>${!open&&S.length>=n?'':`<span class="dim">${!open&&S.length?'Fatto '+fattoTxt(e,S):`${n} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,g.kg))}, RPE ${c.del?'max 6':sr(e)} <small class="rc">(${recTxt(e,g_)})</small>`}</span>`}</button>`;
     if(open){h+=`<div class="corpo">${S.length?'<div class="chips">':''}`;
       for(let i=0;i<S.length;i++)h+=`<button class="chip on ${ed==i||vis==i?'ed':''}" id="ch-${e.id}-${i}" data-ved="${e.id}|${i}" aria-label="Serie ${i+1}"><span>${S[i].kg?nf(S[i].kg)+' kg × ':''}${nf(S[i].r)}${e.u=='s'?' s':''}</span><small>RPE ${nf(S[i].rpe)}</small></button>`;
       if(S.length)h+='</div>'}
@@ -351,8 +356,8 @@ function vOggi(){
       <button class="${rp==null?'':'hot '}w" id="reg-${e.id}" data-reg="${e.id}" data-t="${testo}">${rp==null?'Scegli l’RPE':testo}</button>`;
       if(ss&&ed==null){const f2=x=>f(x)+(x==e),nx=tocca(g_,f2,c.del),dopo=nx&&g_.indexOf(nx)>g_.indexOf(e),rc=dopo?e.rec:e.rec||recG(g_);h+=`<p class="poi">${dopo&&!rc?'Poi subito '+N[nx.id]+', senza pausa':(rc?'Poi recupero '+esc((e.rec&&e.rt)||rec(rc)):'Poi')+(nx?(rc?' e ':' ')+N[nx.id]:rc?'':' superserie finita')}</p>`}
       if(ed!=null)h+=`<div class="due" style="margin:8px 0 0"><button data-ann="${e.id}">Annulla</button><button data-via="${e.id}|${ed}" style="color:var(--bad)">Elimina serie</button></div>`}
-      const vd=correzioni(e.id),nv=vd[0]?.v?.length||0,det=[e.sic&&`<b>Sicurezza.</b> ${esc(e.sic)}`,esc(g.why),e.ss&&(ss?ssNota(g_):esc(e.ss)),esc(e.note||''),!vd.length&&esc(e.video||'')].filter(Boolean);
-      h+=`<details class="inf"><summary>Come si esegue${nv?', '+(nv==1?'1 correzione':nv+' correzioni')+' dal video':''}</summary>${vd.slice(0,2).map((x,i)=>`<h4>${i?'Video prima':'Dal tuo video'}, ${dt(x.d)}</h4><ul>${(x.v||[]).map(y=>`<li><span class="err">${esc(y.e)}</span><br>${esc(y.c)}</li>`).join('')}${x.ok?`<li>Va bene: ${esc(x.ok)}</li>`:''}</ul>`).join('')}${e.come?.length?`${vd.length?'<h4>Esecuzione</h4>':''}<ol>${e.come.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}${det.map(t=>`<p>${t}</p>`).join('')}<button class="txt" data-storia="${e.id}">Storico di questo esercizio</button>${e.cicli?`<br><button class="txt" id="inv">Passa a ${e.cicli=='d'?'rumeno':'stacco da terra'} per questa seduta</button>`:''}</details>`;
+      const{nv,t:come}=esecuzione(e,g.why,g_);
+      h+=`<details class="inf"><summary>Come si esegue${nv?', '+(nv==1?'1 correzione':nv+' correzioni')+' dal video':''}</summary>${come}${e.cicli?`<br><button class="txt" id="inv">Passa a ${e.cicli=='d'?'rumeno':'stacco da terra'} per questa seduta</button>`:''}</details>`;
       h+='</div>'}
     h+='</section>'}
   if(ss)h+='</div>'}
@@ -384,10 +389,10 @@ function cartaTest(){const T=tests(),cat=catTutti(),ids=[...new Set([...p_().map
   const nome=i=>esc((p_().find(x=>x.id==i)?.n||cat[i]?.n||i).replace(/\s*\+?\d+([.,]\d+)?$/,'')),cella=(t,i,n)=>{const x=t[i];if(!x?.r)return'<td>–</td>';const q=T.slice(0,n).filter(y=>y[i]?.r).pop()?.[i],dk=q?x.kg-q.kg:0,dr=q?x.r-q.r:0,f=(d,u)=>d?(d>0?'+':'−')+nf(Math.abs(d))+u:'',d=[f(dk,' kg'),f(dr,' rip.')].filter(Boolean).join(', ');
     return`<td>${x.kg?(cat[i]?.t=='zav'?'+':'')+nf(x.kg)+' × ':''}${nf(x.r)}${q?`<br><small style="color:var(${dk>=0&&dr>=0&&d?'--ok':'--dim'})">${d||'uguale'}</small>`:''}</td>`};
   return`<div class="card"><h3>Test</h3>${T.length?`<table class="tt"><tr><th></th>${ids.map(i=>`<th>${nome(i)}</th>`).join('')}</tr>${T.map((t,n)=>`<tr><td>${data_(t)}</td>${ids.map(i=>cella(t,i,n)).join('')}</tr>`).reverse().join('')}</table><p class="dim" style="margin:8px 0 0"><small>Kg × ripetizioni fatte davvero, con il confronto dal test prima.</small></p>`:'<p class="dim" style="margin:8px 0 0">Nessun test registrato.</p>'}</div>`+(p_().length?`<details ${st().ciclo>piano().cicli?'open':''}><summary>Registra un test</summary><form id="ft" style="padding-bottom:16px"><p class="dim">Quante ripetizioni fai tenendone una in canna.</p><div class="due" style="grid-template-columns:repeat(${Math.min(3,p_().length)},minmax(0,1fr));align-items:end">${p_().map((x,i)=>`<div><label for="t${i}">${esc(x.n)}</label><input id="t${i}" type="number" inputmode="numeric" placeholder="rip."></div>`).join('')}</div><button class="w">Salva test di oggi</button></form></details>`:'')}
-function vForza(){const p=piano();let h=cartaTest()+'<h2>Obiettivi</h2><p class="dim" style="margin:-4px 0 10px"><small>Massimali stimati da test e sedute, con qualche kg di errore: conta la tendenza.</small></p><div class="gr">';
+function vForza(){const p=piano();let h=cartaTest()+'<h2>Obiettivi</h2><p class="dim" style="margin:-4px 0 10px"><small>Massimali stimati da test e sedute, con qualche kg di errore: conta la tendenza. <span style="white-space:nowrap"><span style="color:var(--gold)">●</span> test</span> <span style="white-space:nowrap"><span style="color:var(--hot)">●</span> seduta</span></small></p><div class="gr">';
   for(const o of p.obiettivi){const a=punti(o.id),u=a[a.length-1],pr=a.slice(0,-1).filter(x=>x.test).pop(),s=o.piu?'+':'',v=u&&Math.round(u.v),dd=pr?v-Math.round(pr.v):0,m=o.da-v;
     h+=`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${esc(o.n)}</h3><span class="num big">${u?'≈ '+s+v+' kg':'–'}</span></div><div>${pr?`<span style="color:var(${dd>0?'--ok':'--dim'})">${dd>0?'+'+dd+' kg':dd<0?'−'+-dd+' kg':'invariato'} dal test di ${dt(pr.d,{month:'long'})}</span>`:''}</div>
-    <p class="ob">Obiettivo ${s}${o.da==o.a?o.a:o.da+'-'+o.a} kg${u?m>0?`, <b>${m==1?'manca 1 kg':'mancano '+m+' kg'}</b>`:', <b class="si">raggiunto</b>':''}</p>${a.length>1?`<svg class="g" data-g="${o.id}" role="img" aria-label="Andamento ${esc(o.n)}"></svg>${a.some(x=>x.test)&&a.some(x=>!x.test)?'<small class="dim"><span style="color:var(--gold)">●</span> test &nbsp; <span style="color:var(--hot)">●</span> seduta</small>':''}`:`<p class="dim" style="margin:8px 0 0"><small>${u?'Primo dato, '+dt(u.d)+'. Il grafico parte dal secondo.':'Compare dopo la prima seduta chiusa.'}</small></p>`}</div>`}
+    <p class="ob">Obiettivo ${s}${o.da==o.a?o.a:o.da+'-'+o.a} kg${u?m>0?`, <b>${m==1?'manca 1 kg':'mancano '+m+' kg'}</b>`:', <b class="si">raggiunto</b>':''}</p>${a.length>1?`<svg class="g" data-g="${o.id}" role="img" aria-label="Andamento ${esc(o.n)}"></svg>`:`<p class="dim" style="margin:8px 0 0"><small>${u?'Primo dato, '+dt(u.d)+'. Il grafico parte dal secondo.':'Compare dopo la prima seduta chiusa.'}</small></p>`}</div>`}
   return h+'</div>'}
 // Numeri del periodo scelto (ui.sp), che finisce nel mese mostrato, accanto a quelli del periodo prima.
 const PER=[['mese','Mese',1],['tre','3 mesi',3],['anno','Anno',12],['tutto','Tutto',0]];
@@ -424,11 +429,13 @@ function cambio(e,a,b){const ka=cima(a),kb=cima(b),A=a.filter(x=>x.kg==ka),B=b.f
   const r=S(B,'r')-S(A,'r');if(r)return t(r,e.u=='s'?' s':' rip.');const f=R(B)-R(A);return f?['RPE '+(f>0?'+':'−')+nf(Math.abs(f)),f<0]:['uguale',false]}
 const tipoTxt=e=>({bil:(qualeAsta(e)=='ez'?'EZ':'Bilanciere')+', asta compresa',man:'Manubri, kg ciascuno',land:'Landmine, solo dischi',zav:'Zavorra, oltre al peso del corpo',car:'Carrucola',cl:'Corpo libero',ela:'Elastico'}[e.t]||'')+(e.lato?', '+esc(e.lato):'');
 const segno=([t,su])=>`<span style="color:var(${su?'--ok':'--dim'})">${t}</span>`;
+const scegliSed=i=>`<div class="abc">${['A','B','C'].map(k=>`<button id="${i}${k}" data-sed="${k}" aria-pressed="${k==ui.sed}">${k}</button>`).join('')}</div>`;
 function vEsercizi(){const cat=catTutti(),e=ui.sx&&cat[ui.sx];if(e)return vUno(e);
   const riga=(e,n)=>{const H=storia(e.id),N=H.filter(x=>!x.del&&!x.test),u=N[N.length-1]||H[H.length-1],c=N.length>1?cambio(e,N[0].L,u.L):null;
     return`<button class="li ese" id="se-${e.id}" data-storia="${e.id}">${n?`<i class="nu" style="font-style:normal">${n}</i>`:''}<span class="nm">${esc(e.n)}<br><small class="dim">${u?`${fattoTxt(e,u.L)}, RPE ${nf(Math.max(...u.L.map(x=>x.rpe)))}${u.del?', deload':u.test?', test':''}`:'Mai fatto'}</small></span><span class="de">${c?segno(c):''}</span></button>`};
   const p=piano(),dentro=catalogo(),fuori=Object.keys(tutti('piano').archivio||{}).filter(id=>!dentro[id]&&storia(id).length).map(id=>cat[id]);
-  return['A','B','C'].map(k=>{const G=gruppi(p.sedute[k].es),N=sigle(G);return`<div class="card"><h3>${k} <small class="dim">${esc(p.sedute[k].t)}</small></h3>${G.flat().map(e=>riga(e,N[e.id])).join('')}</div>`}).join('')+(fuori.length?`<div class="card"><h3>Schede precedenti</h3>${fuori.map(e=>riga(e)).join('')}</div>`:'')+'<p class="dim"><small>A destra il cambiamento dalla prima seduta, senza deload e test.</small></p>'}
+  const G=gruppi(p.sedute[ui.sed].es),N=sigle(G);
+  return scegliSed('et')+`<div class="card"><h3>${esc(p.sedute[ui.sed].t)}</h3><p class="dim" style="margin:4px 0 10px"><small>A destra il cambiamento dalla prima seduta, sommando tutte le serie.</small></p>${G.flat().map(e=>riga(e,N[e.id])).join('')}</div>`+(fuori.length?`<div class="card"><h3>Schede precedenti</h3>${fuori.map(e=>riga(e)).join('')}</div>`:'')}
 const metriche=e=>[conKg(e)&&['kg','Carico'],conStima(e)&&['max','Massimale'],(!conKg(e)||e.u=='s')&&['r',e.u=='s'?'Secondi':'Ripetizioni']].filter(Boolean);
 function serieDi(e,k){if(k=='max')return punti(e.id);return storia(e.id).filter(x=>!x.del&&!x.test).map(x=>({d:x.d,v:k=='kg'?cima(x.L):Math.max(...x.L.map(y=>y.r))}))}
 function vUno(e){const H=storia(e.id),N=H.filter(x=>!x.del&&!x.test),M=metriche(e),k=M.some(m=>m[0]==ui.mt)?ui.mt:M[0][0],a=serieDi(e,k),un=k=='r'?(e.u=='s'?' s':' rip.'):' kg',cap=e.rpe[1];
@@ -462,7 +469,7 @@ function grafici(){for(const s of document.querySelectorAll('svg.g')){if(s.datas
 /* --- Scheda --- */
 function vScheda(){const p=piano(),x=ui.sed,GS=gruppi(p.sedute[x].es),NS=sigle(GS);
   return`<div id="stato"></div><h1>Scheda</h1>
-  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="abc">${['A','B','C'].map(k=>`<button id="sc${k}" data-sed="${k}" aria-pressed="${k==x}">${k}</button>`).join('')}</div><div class="card"><h3>${esc(p.sedute[x].t)}</h3>${GS.map(g=>{const r=g.map(e=>`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${NS[e.id]}</i>${esc(e.n)}</b><br><span style="color:var(--gold)">${e.s} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,sugg(e,false).kg))}</span><span class="dim">, RPE ${sr(e)}${g.length>1||!e.rec?'':', '+esc(e.rt||rec(e.rec))}${e.cicli?', a turni alterni':''}</span></div>`).join('');
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static">${scegliSed('sc')}<div class="card"><h3>${esc(p.sedute[x].t)}</h3>${GS.map(g=>{const r=g.map(e=>`<details class="li rg"><summary><span><b><i class="nu" style="font-style:normal;margin-right:8px">${NS[e.id]}</i>${esc(e.n)}</b><br><span style="color:var(--gold)">${e.s} × ${rng(e)}${e.u=='s'?' s':''}${e.lato?' '+esc(e.lato):''}, ${esc(car(e,sugg(e,false).kg))}</span><span class="dim">, RPE ${sr(e)}${g.length>1||!e.rec?'':', '+esc(e.rt||rec(e.rec))}${e.cicli?', a turni alterni':''}</span></span></summary>${esecuzione(e,'',g).t}</details>`).join('');
     return g.length>1?`<div class="ss" style="margin:10px 0"><header><h3><strong>Superserie</strong>${recG(g)?`<span>${esc(g.find(x=>x.rec==recG(g)).rt||rec(recG(g)))} a fine giro</span>`:''}</h3></header><div style="padding:0 14px">${r}</div></div>`:r}).join('')}</div></div>
   </div>`}
 /* --- Altro: prossima seduta, dati, regole --- */
@@ -471,7 +478,7 @@ function conDischiScritti(T){const D=attr().dischi||{},L=Object.keys(D).map(Numb
   return i<0?[...T,{t:'Carichi',v:[v]}]:T.map((t,n)=>n==i?{...t,v:[...t.v,v]}:t)}
 function vAltro(){const p=piano(),S=st();return`<div id="stato"></div><h1>Altro</h1><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><h2 style="margin-top:14px">Prossima seduta</h2><form class="card" id="fs"><div class="due"><div><label for="spr">Seduta</label><select id="spr">${['A','B','C'].map(k=>`<option ${k==S.prossima?'selected':''}>${k}</option>`).join('')}</select></div><div><label for="sde">Carichi</label><select id="sde"><option value="">Normali</option><option value="1" ${inDel(S)?'selected':''}>Deload</option></select></div></div></form>
   <h2>I tuoi dati</h2><p class="dim">Solo su questo telefono. ${ultimoB()?'Ultimo backup '+dt(ultimoB())+(daSalvare()?', '+daSalvare()+(daSalvare()==1?' seduta':' sedute')+' da salvare':', tutto salvato')+'.':'Nessun backup.'}</p><div class="row"><button class="w hot" id="file">Salva backup</button></div><div class="due" style="margin-top:10px"><button id="backup">Copia per Claude</button><button id="imp">Importa file</button></div></div>
-  <div><h2 style="margin-top:14px">Regole della scheda</h2>${conDischiScritti(p.testi).map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}<p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
+  <div><h2 style="margin-top:14px">Regole della scheda</h2><div class="card reg">${conDischiScritti(p.testi).map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}</div><p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
 
 /* --- disegno e azioni --- */
 const V={oggi:vOggi,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
@@ -538,7 +545,7 @@ app.addEventListener('click',ev=>{
   else if(b.id=='visto'){ui.fatta=null;scrollTo(0,0)}
   else if(b.id=='fadel'){salva('stato/app',deload(st()));ui.aperto=null;ui.D={}}
   else if(b.id=='norm'){salva('stato/app',normale(st()));ui.aperto=null;ui.D={}}
-  else if(D.storia){ui.sx=D.storia;ui.pr='esercizi';ui.tutteE=false;if(vista()!='progressi'){location.hash='progressi';return}scrollTo(0,0)}
+  else if(D.storia){ui.sx=D.storia;ui.sed=['A','B','C'].find(k=>piano().sedute[k].es.some(e=>e.id==ui.sx))||ui.sed;ui.pr='esercizi';ui.tutteE=false;if(vista()!='progressi'){location.hash='progressi';return}scrollTo(0,0)}
   else if(b.id=='indietro'){const i=ui.sx;ui.sx=null;disegna(true);$('se-'+i)?.scrollIntoView({block:'center'});return}
   else if(D.mt)ui.mt=D.mt;
   else if(D.sp)ui.sp=D.sp;
