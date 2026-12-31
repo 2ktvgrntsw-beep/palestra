@@ -1,7 +1,7 @@
 // node test/progressione.js : controlla le regole di progressione contenute in index.html
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),a=h.indexOf('/*CORE'),b=h.indexOf('/*END*/');
-const{proponi,combina,totali,partenza,fatica}=new Function(h.slice(a,b)+';return{proponi,combina,totali,partenza,fatica}')(),M=[5,10,12.5,15,20,25];
+const{proponi,combina,totali,partenza,fatica,aNormali,aDeload,dopo}=new Function(h.slice(a,b)+';return{proponi,combina,totali,partenza,fatica,aNormali,aDeload,dopo}')(),M=[5,10,12.5,15,20,25];
 const S=(kg,rpe,...r)=>r.map(x=>({kg,r:x,rpe})),bil={t:'bil',s:3,lo:5,hi:8,kg:60,rpe:[7,8]},man={t:'man',s:3,lo:8,hi:10,kg:15,rpe:[8,8]};
 const prova=(n,e,del,L,kg,r,prec,V)=>{const p=proponi(e,del,L,V||(e.t=='man'?M:null),prec);assert.deepStrictEqual([p.kg,p.r],[kg,r],n+': '+JSON.stringify(p));console.log('ok ',n)};
 prova('prima volta dal limite basso',bil,false,[],60,5);
@@ -53,4 +53,17 @@ assert.deepStrictEqual([[[25,5,6]],[[45,6,7]],[[45,6,10]],[[45,3,7]],[]].map(D=>
 const po=proponi({...bil,kg:50},false,[],V);assert.deepStrictEqual([po.kg,po.manca],[50,44]);console.log('ok  dischi mancanti: il carico non si abbassa');
 {const e=bil,g=S(60,8,6,6,6),X=(n,L,prec)=>Array.from({length:n},()=>({e,L,prec}));
 assert.deepStrictEqual([fatica([...X(7,g,g),...X(2,S(60,9,6,6,6),g)]).alta,fatica([...X(6,g,g),...X(3,S(60,8,5,5,5),g)]).alta,fatica(X(3,S(60,10,3,3,3),g)).alta,fatica(X(9,S(62.5,8,5,5,5),g)).n],[false,true,false,0]);console.log('ok  fatica')}
+// Giri: X = stato, n = 8 giri; chiudi(X,tipo) chiude una seduta fatta con lo stato X
+{const n=8,X=(ciclo,prossima,del=false)=>({blocco:1,ciclo,prossima,del}),chiudi=(S,tipo)=>dopo(S,{tipo,ciclo:S.ciclo},n),vai=(m,a,b)=>{assert.deepStrictEqual(a,b,m);console.log('ok  giri: '+m)};
+vai('deload iniziale, normali e di nuovo deload: resta il deload iniziale',aDeload(aNormali(X(0,'B'),n),n),X(0,'B'));
+vai('dopo il ripensamento la C porta al giro 1',chiudi(aDeload(aNormali(X(0,'C'),n),n),'C'),X(1,'A'));
+vai('lo stesso con il deload finale',aDeload(aNormali(X(9,'B'),n),n),X(9,'B'));
+vai('carichi normali prima della C: comincia il giro 1',chiudi(aNormali(X(0,'B'),n),'B'),X(1,'C'));
+vai('dopo una seduta normale il deload è a mano',aDeload(chiudi(aNormali(X(0,'B'),n),'B'),n),X(1,'C',true));
+vai('con una seduta normale aperta il deload è a mano',aDeload(aNormali(X(0,'B'),n),n,true).del,true);
+vai('deload a mano a metà blocco: non consuma il giro',chiudi(aDeload(X(4,'C'),n),'C'),X(4,'A'));
+vai('deload a mano: annullarlo non cambia giro',aNormali(aDeload(X(4,'B'),n),n),X(4,'B'));
+vai('stato già salvato dalle versioni prima: il giro 1 resta da fare',chiudi(X(1,'C',true),'C'),X(1,'A'));
+vai('stato già salvato: neanche cambiando idea due volte',chiudi(aDeload(aNormali(X(1,'C',true),n),n),'C'),X(1,'A'));
+vai('scheda allungata nel frattempo: il vecchio deload finale non vale più',aDeload(aNormali(X(9,'B'),n),9).del,true)}
 console.log('Tutto a posto');
