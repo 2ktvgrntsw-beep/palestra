@@ -157,6 +157,14 @@ function calcola(e,del,L,man,prec=[]){
   return{...base,r:min+piu>top?top:min+piu,why:v+'Aggiungi '+(piu==1?'una ripetizione':'5 secondi')+' per serie.'}}
 // Fatica: quota di esercizi oltre l'RPE previsto o in calo a pari carico. C: [{e, L, prec}] dell'ultimo giro.
 function fatica(C){const k=C.filter(({e,L,prec})=>{const kg=Math.max(...L.map(x=>x.kg)),pk=prec?.length?Math.max(...prec.map(x=>x.kg)):null;return Math.max(...L.map(x=>x.rpe))>e.rpe[1]||pk!=null&&(kg<pk||kg==pk&&peggio(L,kg)<peggio(prec,pk))});return{n:k.length,su:C.length,alta:C.length>=6&&k.length>=C.length/3}}
+/* --- giri: S = stato.app, n = piano.cicli. Giro 0 = deload iniziale, oltre n = deload finale --- */
+const giroDel=(c,n)=>c<1||c>n;
+// Dal deload della scheda ai carichi normali si passa al giro 1; delDa ricorda da dove, per poter tornare indietro.
+const aNormali=(S,n)=>giroDel(S.ciclo,n)?{...S,del:false,ciclo:1,delDa:S.ciclo}:{...S,del:false};
+// Ripensamento prima di aver fatto sedute normali (norm = ce n'è una aperta): si torna al deload di prima, che non conta come giro.
+function aDeload(S,n,norm){const{delDa,...R}=S;return delDa!=null&&giroDel(delDa,n)&&!norm?{...R,del:false,ciclo:delDa}:{...S,del:true}}
+// Dopo la chiusura della seduta s: dalla C si passa al giro dopo e finisce il deload scelto a mano.
+function dopo(S,s,n){const{delDa,...R}=S,k='ABC'.indexOf(s.tipo);return{...R,prossima:'ABC'[(k+1)%3],del:k==2?false:!!S.del,ciclo:Math.min(k==2?s.ciclo+1:s.ciclo,n+2)}}
 /*END*/
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const G=864e5,giorno=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -164,7 +172,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.15',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.16',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -178,11 +186,11 @@ const sedute=()=>Object.entries(tutti('sedute')).map(([id,s])=>({...s,id})).sort
 const aperta=()=>sedute().filter(s=>!s.fine).pop();
 const p_=()=>piano().test||[];
 const tests=()=>Object.values(tutti('test')).sort((a,b)=>a.data<b.data?-1:1);
-const isDel=c=>c<1||c>piano().cicli;
+const isDel=c=>giroDel(c,piano().cicli);
 // del: deload scelto a mano, dura fino alla seduta C.
 const inDel=S=>isDel(S.ciclo)||!!S.del;
 const perche=S=>S.del?'Fino alla seduta C, poi tornano i carichi normali.':S.ciclo<1?'La scheda parte scarica: carichi normali dopo la seduta C.':S.ciclo>piano().cicli+1?'Scheda finita: importa quella nuova o passa ai carichi normali.':'Fine scheda: recuperi, poi fai i test.';
-const normale=S=>({...S,del:false,ciclo:isDel(S.ciclo)?1:S.ciclo});
+const normale=S=>aNormali(S,piano().cicli),deload=S=>{const s=aperta();return aDeload(S,piano().cicli,!!s&&!s.deload)};
 const lista=(tipo,c,inv)=>piano().sedute[tipo].es.filter(e=>!e.cicli||(e.cicli=='d')==((c%2==1)!=!!inv));
 // Superserie: esercizi con la stessa etichetta ss, oppure vicini quando il primo è senza recupero.
 function gruppi(L){const G=[];for(const e of L){const u=G[G.length-1],v=u?.[u.length-1],g=e.ss&&(G.find(g=>g[0].ss==e.ss)||(v?.ss&&!v.rec?u:null));g?g.push(e):G.push([e])}return G}
@@ -257,8 +265,10 @@ function prossimaTxt(s,e){const L=s.serie[e.id],poi=s.ciclo+1,del=isDel(poi);if(
   return`<p class="pro">Prossima volta: <span style="color:var(${su?'--ok':'--ink'})">${del?'deload,':s.deload?'carico normale,':g.kg>kg?'sali a':g.kg<kg?'scendi a':su?'punta a':'ripeti'} ${esc(car(e,g.kg))} × ${r}</span></p>`}
 function cartaFatta(s){const es=eserciziDi(s),N=sigle(gruppi(es));return`<div class="card"><h3>Fatto</h3>${es.filter(e=>s.serie[e.id]?.length).map(e=>{const L=s.serie[e.id];
   return`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${N[e.id]}</i>${esc(e.n)}</b><p style="margin:4px 0 0">${fattoTxt(e,L)}<small class="dim">, RPE ${[...new Set(L.map(x=>nf(x.rpe)))].join(', ')}</small></p>${prossimaTxt(s,e)}</div>`}).join('')}</div>`}
+// A fine giro, finché non salvi: dopo una C chiusa, o comunque dopo OGNI sedute.
+const cartaBackup=()=>{const n=daSalvare();return giroDaSalvare()||n>=OGNI?`<div class="card"><h3>${giroDaSalvare()?'Giro finito':'Backup'}</h3><p class="dim" id="tbk">${n==1?'Una seduta':n+' sedute'} da salvare. Copia i dati e incollali nel progetto su Claude.</p><div class="due"><button class="hot" id="backup">Copia per Claude</button><button id="file">Salva file</button></div></div>`:''};
 function vFatta(s){const S=st(),es=eserciziDi(s),salt=es.filter(e=>!s.serie[e.id]?.length).length;
-  return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${durata(s)}${s.deload?', deload':''}${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>
+  return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${durata(s)}${s.deload?', deload':''}${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>${cartaBackup()}
   <button class="hot w" id="visto" style="margin:4px 0 14px">Vai alla seduta ${S.prossima}</button>${cartaFatta(s)}<button class="w" id="modsed" data-s="${esc(s.id)}">Modifica questa seduta</button>${inDel(S)?`<p class="dim">Deload. ${perche(S)}</p>`:''}`}
 // Una seduta chiusa aperta da Progressi. ui.vs = quale, ui.bz = bozza delle serie mentre la si modifica.
 function vSeduta(s){const dove=dt(s.inizio,{weekday:'long',day:'numeric',month:'long'});
@@ -302,10 +312,10 @@ function vOggi(){
   const mancano=es.reduce((a,e)=>a+Math.max(0,nser(e,c.del)-f(e)),0);
   let h=`<div class="cols"><div><div id="stato"></div><h1>Seduta ${c.tipo}</h1><p class="dim" style="margin-bottom:8px">${esc(piano().sedute[c.tipo].t)}${c.del&&att?', deload':''}${!att&&!c.del&&regole().minuti?', circa '+Math.round(durataStimata(es)/5)*5+' min':''}</p>`;
   const via=att||c.del?[]:daSaltare(GR);if(via.length)h+=`<p class="dim" style="margin:-4px 0 10px"><small>Se hai solo ${regole().minuti} min salta ${via.map(e=>N[e.id]).join(', ')}.</small></p>`;
-  const abc=`<div class="abc">${['A','B','C'].map(x=>`<button id="sel${x}" data-tipo="${x}" aria-pressed="${x==c.tipo}">${x}</button>`).join('')}</div>`,nb=daSalvare();
+  const abc=`<div class="abc">${['A','B','C'].map(x=>`<button id="sel${x}" data-tipo="${x}" aria-pressed="${x==c.tipo}">${x}</button>`).join('')}</div>`;
   const musc=`<details class="inf mus" id="mo" ${ui.mo||innerWidth>=860?'open':''}><summary>Muscoli di questa seduta</summary>${figura(v,1)}<p class="dim" style="text-align:center">${MU.filter(m=>p[m]).sort((a,b)=>p[b]-p[a]).map(m=>`<span style="white-space:nowrap">${m} ${att?nf(q[m]||0)+'/':''}${nf(p[m])}</span>`).join(' · ')}</p></details>`;
   if(att)h+=`<div class="row" style="margin-bottom:2px;flex-wrap:nowrap"><div class="barra" style="flex:1"><i style="width:${Math.min(100,fatte/tot*100)}%"></i></div><b>${fatte} di ${tot} serie</b></div>`+musc;
-  else{const pr=pocoRiposo(),dp=deloadPrima();h+=abc+(pr?`<div class="fasc su"><p><b>${pr.d?'Ieri':'Oggi'} hai fatto la ${pr.u.tipo}</b><br><small class="dim">La scheda chiede almeno ${regole().riposo==1?'un giorno':regole().riposo+' giorni'} di recupero.</small></p></div>`:'')+(dp?`<div class="fasc giu"><p><b>Fatica alta</b><br><small class="dim">${dp.n} esercizi su ${dp.su} oltre l’RPE previsto o in calo. Conviene un deload.</small></p><button id="fadel">Fai il deload</button></div>`:'')+(c.del?`<div class="fasc"><p><b>Deload</b><br><small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+(nb>=OGNI?`<div class="fasc"><p>${nb} sedute senza backup</p><button id="file">Salva backup</button></div>`:'')+musc}
+  else{const pr=pocoRiposo(),dp=deloadPrima();h+=abc+(pr?`<div class="fasc su"><p><b>${pr.d?'Ieri':'Oggi'} hai fatto la ${pr.u.tipo}</b><br><small class="dim">La scheda chiede almeno ${regole().riposo==1?'un giorno':regole().riposo+' giorni'} di recupero.</small></p></div>`:'')+(dp?`<div class="fasc giu"><p><b>Fatica alta</b><br><small class="dim">${dp.n} esercizi su ${dp.su} oltre l’RPE previsto o in calo. Conviene un deload.</small></p><button id="fadel">Fai il deload</button></div>`:'')+(c.del?`<div class="fasc"><p><b>Deload</b><br><small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+cartaBackup()+musc}
   h+='</div><div>';
   const ap=ui.aperto===''?null:es.find(e=>e.id==ui.aperto)?.id??tocca(GR.find(g=>tocca(g,f,c.del))||[],f,c.del)?.id;
   for(const g_ of GR){const ss=g_.length>1;if(ss){const nx=tocca(g_,f,c.del),mx=Math.max(...g_.map(x=>nser(x,c.del)));
@@ -483,7 +493,7 @@ app.addEventListener('click',ev=>{
     Object.keys(s.serie).length?scrivi(s):salva('sedute/'+s.id,null)}
   else if(b.id=='inv'){const s=aperta();if(s){s.inv=!s.inv;scrivi(s)}else ui.inv=!ui.inv;ui.aperto=null}
   else if(b.id=='chiudi'){const n=+D.n,fine=()=>{const s=JSON.parse(JSON.stringify(aperta())),c=st();const ut=Math.max(...Object.values(s.serie).flat().map(x=>x.t||0));s.fine=ut&&Date.now()-ut>36e5?ut:Date.now();scrivi(s);
-      const k='ABC'.indexOf(s.tipo);if((s.blocco??c.blocco)==c.blocco)salva('stato/app',{...c,prossima:'ABC'[(k+1)%3],del:k==2?false:!!c.del,ciclo:Math.min(k==2?s.ciclo+1:s.ciclo,piano().cicli+2)});ui.fatta=s.id;ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
+      if((s.blocco??c.blocco)==c.blocco)salva('stato/app',dopo(c,s,piano().cicli));ui.fatta=s.id;ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
     return n?chiedi('Chiudere la seduta?',n==1?'Manca ancora una serie. Quelle fatte restano registrate.':`Mancano ancora ${n} serie. Quelle fatte restano registrate.`,'Chiudi',fine):fine()}
   else if(D.vs){ui.vs=D.vs;ui.bz=null;scrollTo(0,0)}
   else if(b.id=='indsed')ui.vs=null;
@@ -496,7 +506,7 @@ app.addEventListener('click',ev=>{
     if(!Object.keys(q).length)return chiedi('Eliminare la seduta?','Hai tolto tutte le serie.','Elimina',()=>{salva('sedute/'+ui.vs,null);ui.vs=ui.bz=null;disegna(true)});
     salva('sedute/'+ui.vs,{...s,serie:q});ui.bz=null;scrollTo(0,0)}
   else if(b.id=='visto'){ui.fatta=null;scrollTo(0,0)}
-  else if(b.id=='fadel'){salva('stato/app',{...st(),del:true});ui.aperto=null;ui.D={}}
+  else if(b.id=='fadel'){salva('stato/app',deload(st()));ui.aperto=null;ui.D={}}
   else if(b.id=='norm'){salva('stato/app',normale(st()));ui.aperto=null;ui.D={}}
   else if(D.storia){ui.sx=D.storia;ui.pr='esercizi';ui.tutteE=false;if(vista()!='progressi'){location.hash='progressi';return}scrollTo(0,0)}
   else if(b.id=='indietro'){const i=ui.sx;ui.sx=null;disegna(true);$('se-'+i)?.scrollIntoView({block:'center'});return}
@@ -507,12 +517,12 @@ app.addEventListener('click',ev=>{
   else if(D.per)ui.per=D.per;else if(D.mus)ui.mus=ui.mus==D.mus?null:D.mus;else if(D.sed)ui.sed=D.sed;
   else if(D.delsed)return chiedi('Eliminare la seduta?','Le serie registrate verranno cancellate e non si possono recuperare.','Elimina',()=>{salva('sedute/'+D.delsed,null);ui.vs=ui.bz=null;disegna(true)});
   else if(D.delmis){salva('misure/'+D.delmis,null)}
-  else if(b.id=='backup'){navigator.clipboard.writeText(copia()).then(()=>b.textContent='Copiati',()=>b.textContent='Riprova');return}
+  else if(b.id=='backup'){const ora=Date.now();navigator.clipboard.writeText(copia()).then(()=>{const q=!!$('tbk');segnaB(ora,q);if(q)$('tbk').textContent='Copiati: ora incollali nel progetto su Claude.';const c=$('backup');if(c)c.textContent='Copiati'},()=>b.textContent='Riprova');return}
   else if(b.id=='file')return esporta();
   else if(b.id=='imp')return $('fi').click();
   else return;disegna(true)});
 app.addEventListener('input',e=>{const z=e.target.dataset?.bz;if(z&&ui.bz){const[i,n,k]=z.split('|');ui.bz[i][n][k]=+e.target.value||0;LS.s('palestra1-ui',ui);return}const c=e.target.dataset?.campo;if(c){const[i,k]=c.split('|');(ui.D[i]??={})[k]=e.target.value;if(k=='kg'&&$('di-'+i))$('di-'+i).innerHTML=dischi(catalogo()[i],+e.target.value||0);LS.s('palestra1-ui',ui)}});
-app.addEventListener('change',e=>{if(e.target.form?.id=='fs'){const S=st(),d=!!$('sde').value;salva('stato/app',{...S,...(d==inDel(S)?{}:d?{del:true}:normale(S)),prossima:$('spr').value});ui.tipo=null;ui.aperto=null;ui.D={}}});
+app.addEventListener('change',e=>{if(e.target.form?.id=='fs'){const S=st(),d=!!$('sde').value;salva('stato/app',{...(d==inDel(S)?S:d?deload(S):normale(S)),prossima:$('spr').value});ui.tipo=null;ui.aperto=null;ui.D={}}});
 // Aperto o chiuso resta così anche quando la pagina si ridisegna.
 app.addEventListener('toggle',e=>{if(e.target.id=='mo'&&innerWidth<860){ui.mo=e.target.open;LS.s('palestra1-ui',ui)}},true);
 app.addEventListener('focusin',e=>{if(e.target.dataset?.campo||e.target.matches?.('input[data-bz]'))e.target.select()});
@@ -533,8 +543,9 @@ addEventListener('hashchange',()=>{disegna(true);scrollTo(0,0)});
    tipo "backup": unisce tutto, a parità di voce vince il file. */
 const copia=()=>JSON.stringify({app:'palestra',tipo:'backup',creato:new Date().toISOString(),...Object.fromEntries(COL.map(c=>[c,tutti(c)]))});
 // Promemoria: sedute chiuse dopo l'ultimo backup riuscito, su questo dispositivo.
-const OGNI=6,ultimoB=()=>LS.g('palestra1-backup',0),daSalvare=()=>sedute().filter(s=>s.fine>ultimoB()).length;
-function segnaB(t){if(t>ultimoB())LS.s('palestra1-backup',t);disegna(true)}
+const OGNI=6,ultimoB=()=>LS.g('palestra1-backup',0),nonSalvate=()=>sedute().filter(s=>s.fine>ultimoB()),daSalvare=()=>nonSalvate().length,giroDaSalvare=()=>nonSalvate().some(s=>s.tipo=='C');
+// Vale anche la copia negli appunti. fermo: non ridisegnare, così l'avviso resta a dire che cosa fare.
+function segnaB(t,fermo){if(t>ultimoB())LS.s('palestra1-backup',t);if(!fermo)disegna(true)}
 async function esporta(){const ora=Date.now();const n='palestra-backup-'+giorno(Date.now())+'.json',f=new File([copia()],n,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return segnaB(ora)}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);segnaB(ora)}
