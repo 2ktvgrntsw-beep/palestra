@@ -93,7 +93,7 @@ button.w+.li,.tt{margin-top:16px}.ob{color:var(--dim);margin:2px 0 0}.ob b{color
 svg.g{width:100%;height:124px;display:block;overflow:visible;margin-top:8px}svg.g text{fill:var(--ink);stroke:var(--card);stroke-width:4px;paint-order:stroke;font:14px Barlow,sans-serif}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}.cal small{text-align:center;color:var(--dim)}.cal .g{min-height:46px;padding:4px 2px;border-radius:8px;background:var(--up);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font:500 14px/1.1 Barlow,sans-serif;font-style:normal;color:var(--dim)}.cal .g b{font:600 18px/1 "Barlow Condensed",sans-serif}.cal .f{background:none}.cal .s{background:var(--hot);color:#1d0d03}.cal .pv{background:none;border:1.5px dashed var(--hot);padding:3px 1px}.cal .pv b{color:var(--gold)}.cal .dl{border-color:var(--dim)}.cal .dl b{color:var(--dim)}.cal .o{outline:2px solid var(--ink)}.mese{text-transform:capitalize}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:12px}.tiles div{display:grid}
-.sett{position:relative;display:flex;gap:8px;align-items:flex-end;height:126px;margin-top:8px}.sett div{flex:1;max-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.sett div i{width:100%;background:var(--hot);border-radius:4px 4px 0 0}.sett b{font-size:14px;line-height:22px}.sett small{color:var(--dim);line-height:22px;font-size:12px}.ob3{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink);opacity:.6}
+.sett{position:relative;display:flex;gap:clamp(3px,1.6vw,8px);align-items:flex-end;height:126px;margin-top:8px}.sett div{flex:1;min-width:0;max-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.sett div i{width:100%;background:var(--hot);border-radius:4px 4px 0 0}.sett b{font-size:14px;line-height:22px}.sett small{color:var(--dim);line-height:22px;font-size:12px}.ob3{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink);opacity:.6}
 .rc{font-size:13px;white-space:nowrap}.chip small{font:500 12px/1 Barlow,sans-serif}.chip.on{gap:3px;align-content:center}.ved{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 10px}.pro{margin:2px 0 0;font-size:15px;color:var(--dim)}
 .mr{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-top:8px}.mr.nk{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 44px}.mr input,.mr select{width:100%;text-align:center;padding:8px 4px}.mr button{padding:0;min-height:44px}.mr.te{font-size:14px;color:var(--dim);text-align:center}
 .card>h3+.li,.card>.row+.li{margin-top:10px}.li .txt{color:var(--dim);font-weight:500}
@@ -166,7 +166,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.16',COL=['piano','stato','sedute','test','misure'];
+const VERSIONE='1.17',COL=['piano','stato','sedute','test','misure'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -372,16 +372,24 @@ function vForza(){const p=piano();let h=cartaTest()+'<h2>Obiettivi</h2><p class=
     h+=`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${esc(o.n)}</h3><span class="num big">${u?'≈ '+s+v+' kg':'–'}</span></div><div>${pr?`<span style="color:var(${dd>0?'--ok':'--dim'})">${dd>0?'+'+dd+' kg':dd<0?'−'+-dd+' kg':'invariato'} dal test di ${dt(pr.d,{month:'long'})}</span>`:''}</div>
     <p class="ob">Obiettivo ${s}${o.da==o.a?o.a:o.da+'-'+o.a} kg${u?m>0?`, <b>${m==1?'manca 1 kg':'mancano '+m+' kg'}</b>`:', <b class="si">raggiunto</b>':''}</p>${a.length>1?`<svg class="g" data-g="${o.id}" role="img" aria-label="Andamento ${esc(o.n)}"></svg>${a.some(x=>x.test)&&a.some(x=>!x.test)?'<small class="dim"><span style="color:var(--gold)">●</span> test &nbsp; <span style="color:var(--hot)">●</span> seduta</small>':''}`:`<p class="dim" style="margin:8px 0 0"><small>${u?'Primo dato, '+dt(u.d)+'. Il grafico parte dal secondo.':'Compare dopo la prima seduta chiusa.'}</small></p>`}</div>`}
   return h+'</div>'}
-// Numeri del mese mostrato, con quelli del mese prima, e sedute per settimana.
-function statistiche(S,me){const[Y,M]=me.split('-').map(Number),prima=giorno(new Date(Y,M-2,1,12).getTime()).slice(0,7),cat=catTutti(),media=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:null;
-  const di=m=>{const L=S.filter(s=>giorno(s.inizio).startsWith(m)),N=L.filter(s=>!s.deload),q=N.flatMap(s=>Object.entries(s.serie).filter(([i])=>cat[i]).flatMap(([i,x])=>x.map(y=>y.rpe>cat[i].rpe[1])));
-    return{n:L.length,serie:L.reduce((t,s)=>t+Object.values(s.serie).flat().length,0),min:media((N.length?N:L).map(s=>(s.fine-s.inizio)/6e4)),su:q.length?q.filter(Boolean).length/q.length*100:null}},a=di(me),b=di(prima);
-  const tile=(t,x,y,u='')=>`<div><small class="dim">${t}</small><span class="num big">${x==null?'–':Math.round(x)+u}</span>${b.n?`<small class="dim">mese prima ${y==null?'–':Math.round(y)+u}</small>`:''}</div>`;
-  const lun=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d},W=[],o=regole().settimana||0,p0=S.length?giorno(lun(S[0].inizio).getTime()):'';
-  for(let i=7;i>=0;i--){const d=lun(Date.now());d.setDate(d.getDate()-7*i);const k=giorno(d.getTime());if(k>=p0)W.push({k,n:S.filter(s=>giorno(lun(s.inizio).getTime())==k).length})}
-  const mx=Math.max(o,...W.map(w=>w.n),1),mese=dt(new Date(Y,M-1,1).getTime(),{month:'long'});
-  return`<div class="card"><h3>Statistiche di ${mese}</h3><div class="tiles">${tile('Sedute',a.n,b.n)}${tile('Serie',a.serie,b.serie)}${tile('Durata media',a.min,b.min,' min')}${tile('Serie oltre l’RPE',a.su,b.su,'%')}</div>
-  <h3 style="margin-top:16px">Sedute a settimana</h3><div class="sett" role="img" aria-label="${W.map(w=>'settimana del '+dt(w.k)+': '+w.n).join(', ')}">${o?`<i class="ob3" style="bottom:${o/mx*80+22}px"></i>`:''}${W.map(w=>`<div><b>${w.n}</b><i style="height:${w.n/mx*80}px"></i><small>${dt(w.k,{day:'numeric',month:'numeric'})}</small></div>`).join('')}</div>${o?`<p class="dim" style="margin:8px 0 0"><small>Linea tratteggiata: ${o} a settimana, come da scheda.</small></p>`:''}</div>`}
+// Numeri del periodo scelto (ui.sp), che finisce nel mese mostrato, accanto a quelli del periodo prima.
+const PER=[['mese','Mese',1],['tre','3 mesi',3],['anno','Anno',12],['tutto','Tutto',0]];
+function statistiche(S,me){const sp=PER.some(x=>x[0]==ui.sp)?ui.sp:'mese',[Y,M]=me.split('-').map(Number),cat=catTutti(),og=giorno(Date.now()),media=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:null;
+  const g=(y,m,d=1)=>giorno(new Date(y,m,d,12).getTime()),primo=S.length?giorno(S[0].inizio):og,k=PER.find(x=>x[0]==sp)[2];
+  // Estremi compresi, in date ISO; [da, a] e periodo precedente.
+  const [da,al]=sp=='tutto'?[primo,og]:sp=='anno'?[Y+'-01-01',Y+'-12-31']:[g(Y,M-k),g(Y,M,0)],pre=sp=='tutto'?null:sp=='anno'?[Y-1+'-01-01',Y-1+'-12-31']:[g(Y,M-2*k),g(Y,M-k,0)];
+  const di=([da,al])=>{const L=S.filter(s=>{const d=giorno(s.inizio);return d>=da&&d<=al}),N=L.filter(s=>!s.deload),q=N.flatMap(s=>Object.entries(s.serie).filter(([i])=>cat[i]).flatMap(([i,x])=>x.map(y=>y.rpe>cat[i].rpe[1]))),dur=s=>(s.fine-s.inizio)/6e4;
+    // Media a settimana: dal primo allenamento registrato e fino a oggi, non sui giorni ancora da venire.
+    const i=da>primo?da:primo,f=al<og?al:og,sett=Math.max(1,(Math.round((new Date(f+'T12:00')-new Date(i+'T12:00'))/864e5)+1)/7);
+    return{n:L.length,sett:L.length/sett,serie:L.reduce((t,s)=>t+Object.values(s.serie).flat().length,0),ore:L.reduce((t,s)=>t+dur(s),0)/60,min:media((N.length?N:L).map(dur)),su:q.length?q.filter(Boolean).length/q.length*100:null}},a=di([da,al]),b=pre&&di(pre);
+  const v=(x,u,c)=>x==null?'–':nf(x,c)+u,tile=(t,k,u='',c=0)=>`<div><small class="dim">${t}</small><span class="num big">${v(a[k],u,c)}</span>${b?.n?`<small class="dim">prima ${v(b[k],u,c)}</small>`:''}</div>`;
+  const lun=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d},W=[],o=sp=='mese'?regole().settimana||0:0;
+  if(sp=='mese'){const p0=giorno(lun(primo+'T12:00').getTime());for(let i=7;i>=0;i--){const d=lun(Date.now());d.setDate(d.getDate()-7*i);const k=giorno(d.getTime());if(k>=p0)W.push({e:dt(k,{day:'numeric',month:'numeric'}),t:'settimana del '+dt(k),n:S.filter(s=>giorno(lun(s.inizio).getTime())==k).length})}}
+  else{const f=al<og?al:og,[y,m]=f.split('-').map(Number),n=sp=='tre'?3:12;for(let i=n-1;i>=0;i--){const k=g(y,m-1-i).slice(0,7);if(k>=da.slice(0,7)&&k>=primo.slice(0,7))W.push({e:dt(k+'-01',{month:'short'}),t:dt(k+'-01',{month:'long',year:'numeric'}),n:S.filter(s=>giorno(s.inizio).startsWith(k)).length})}}
+  const mx=Math.max(o,...W.map(w=>w.n),1),my={month:'long',year:'numeric'},quale=sp=='mese'?dt(da,my):sp=='tre'?dt(da,{month:'long'})+' - '+dt(al,my):sp=='anno'?Y:'dal '+dt(primo,{day:'numeric',month:'long',year:'numeric'});
+  return`<div class="card" id="stat"><h3>Statistiche</h3><div class="seg quattro" style="margin:10px 0 8px">${PER.map(([x,n])=>`<button id="sp-${x}" data-sp="${x}" aria-pressed="${x==sp}">${n}</button>`).join('')}</div><p class="dim" style="margin:0" id="quale">${quale}</p>
+  <div class="tiles">${tile('Sedute','n')}${tile('Media a settimana','sett','',1)}${tile('Serie','serie')}${tile('Ore','ore','',1)}${tile('Durata media','min',' min')}${tile('Serie oltre l’RPE','su','%')}</div>
+  ${W.length?`<h3 style="margin-top:16px">${sp=='mese'?'Ultime settimane':'Sedute al mese'}</h3><div class="sett" role="img" aria-label="${W.map(w=>w.t+': '+w.n).join(', ')}">${o?`<i class="ob3" style="bottom:${o/mx*80+22}px"></i>`:''}${W.map(w=>`<div><b>${w.n}</b><i style="height:${w.n/mx*80}px"></i><small>${w.e}</small></div>`).join('')}</div>${o?`<p class="dim" style="margin:8px 0 0"><small>Linea tratteggiata: ${o} a settimana, come da scheda.</small></p>`:''}`:''}</div>`}
 function vSedute(){const S=sedute().filter(s=>s.fine),v=ui.vs&&S.find(s=>s.id==ui.vs);if(v)return vSeduta(v);
   const og=giorno(Date.now()),me=ui.me||og.slice(0,7),[Y,M]=me.split('-').map(Number),n=new Date(Y,M,0).getDate(),vuoti=(new Date(Y,M-1,1).getDay()+6)%7,per={};for(const s of S)(per[giorno(s.inizio)]??=[]).push(s);
   const PV=previste(),pv=Object.fromEntries(PV.map(x=>[x.d,x])),fine=PV[PV.length-1]?.d||og,norm=PV.find(x=>!x.del),ult=PV.filter(x=>!x.del).pop();
@@ -517,6 +525,7 @@ app.addEventListener('click',ev=>{
   else if(D.storia){ui.sx=D.storia;ui.pr='esercizi';ui.tutteE=false;if(vista()!='progressi'){location.hash='progressi';return}scrollTo(0,0)}
   else if(b.id=='indietro'){const i=ui.sx;ui.sx=null;disegna(true);$('se-'+i)?.scrollIntoView({block:'center'});return}
   else if(D.mt)ui.mt=D.mt;
+  else if(D.sp)ui.sp=D.sp;
   else if(b.id=='tutteE')ui.tutteE=!ui.tutteE;
   else if(D.pr){if(D.pr=='esercizi')ui.sx=null;ui.vs=ui.bz=null;ui.pr=D.pr}
   else if(b.id=='tutte')ui.tutte=!ui.tutte;
