@@ -20,7 +20,7 @@
 - `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C). A schermo non si nominano blocchi e cicli.
 - `stato.attrezzi`: `{bar, ez, dischi:{peso: coppie}, usa:{id: 'bar'|'ez'}}`. Se impostato, i carichi `bil` (totali, asta compresa) sono solo quelli montabili a coppie. `land` conta solo i dischi, su una sola estremità, senza bilanciere; `land`, `car` e `zav` vanno di 2,5 in 2,5. Non c'è un menu: arriva da un backup, da `stato.attrezzi` in un file scheda o da un file `tipo:"attrezzi"` (solo quello), mai dal repository.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`, più `a:'ez'` se fatta con l'EZ; `fine` nullo = seduta aperta.
-- Seduta chiusa: si apre da Progressi, Sedute (`ui.vs`); la modifica lavora su una bozza (`ui.bz`) e non tocca `prossima` né il ciclo.
+- Seduta chiusa: si apre da Progressi, Calendario (`ui.pr` resta `sedute`, `ui.vs`); la modifica lavora su una bozza (`ui.bz`) e non tocca `prossima` né il ciclo.
 - `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo.
 - Se il carico previsto non si monta e il più vicino è molto più leggero, non si abbassa: `manca` e avviso sui dischi.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
