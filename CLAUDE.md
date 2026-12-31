@@ -17,11 +17,11 @@
 - `piano.regole` (facoltativo): `riposo` giorni minimi tra sedute, `deloadDa` giri dopo i quali proporre il deload se la fatica è alta, `avvicinamento` quote del carico per il primo esercizio (0 = asta vuota), `settimana` sedute a settimana (calendario previsto, mai vincolante: `previste`), `minuti` durata voluta (cosa saltare: `daSaltare`). Le regole vengono dalla scheda: senza il campo la funzione è spenta.
 - Superserie: stessa etichetta `ss` (o esercizi vicini con `ss` se il primo ha `rec` 0). I numeri 1, 2, 3A, 3B sono calcolati da `sigle`, non salvati.
 - `piano.archivio`: esercizi `{id: esercizio}` delle schede precedenti, riempito all'importazione: serve allo storico. Per leggere lo storico usa `catTutti`, non `catalogo`.
-- `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C). A schermo non si nominano blocchi e cicli.
+- `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C: conta come giro), `delDa` (solo dopo "Carichi normali" in un deload della scheda: ciclo a cui tornare se si rimette il deload prima di chiudere una seduta). A schermo non si nominano blocchi e cicli.
 - `stato.attrezzi`: `{bar, ez, dischi:{peso: coppie}, usa:{id: 'bar'|'ez'}}`. Se impostato, i carichi `bil` (totali, asta compresa) sono solo quelli montabili a coppie. `land` conta solo i dischi, su una sola estremità, senza bilanciere; `land`, `car` e `zav` vanno di 2,5 in 2,5. Non c'è un menu: arriva da un backup, da `stato.attrezzi` in un file scheda o da un file `tipo:"attrezzi"` (solo quello), mai dal repository.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`, più `a:'ez'` se fatta con l'EZ; `fine` nullo = seduta aperta.
 - Seduta chiusa: si apre da Progressi, Sedute (`ui.vs`); la modifica lavora su una bozza (`ui.bz`) e non tocca `prossima` né il ciclo.
-- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo.
+- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo, file o "Copia per Claude". L'avviso (`cartaBackup`) esce dopo ogni C chiusa e resta finché non si salva.
 - Se il carico previsto non si monta e il più vicino è molto più leggero, non si abbassa: `manca` e avviso sui dischi.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.
