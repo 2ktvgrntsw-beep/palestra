@@ -35,5 +35,5 @@
 - La pagina Scheda contiene solo la scheda: impostazioni, dati, regole e versione stanno in Altro.
 - I test sono dati reali e vengono prima; i massimali vanno sempre indicati come stime.
 - Manubri: si scrive solo il peso di uno ("15 kg"), mai "2 × 15 kg".
-- Interfaccia essenziale: spiegazioni, note, sicurezza e video dell'esercizio stanno in "Come si esegue", chiuso. In Oggi ogni riga in più va giustificata.
+- Interfaccia essenziale: spiegazioni, note, sicurezza e video dell'esercizio stanno in "Come si esegue", chiuso. In Oggi ogni riga in più va giustificata. Testi minimi in tutta l'app: niente frasi che spiegano ciò che si vede già; restano sicurezza e avvisi sui dati.
 - Nell'ultima serie di ogni esercizio l'RPE non è preselezionato e va scelto (`vuoleRpe`), tranne nel deload.
