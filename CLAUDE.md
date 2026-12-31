@@ -26,6 +26,7 @@
 - Se il carico previsto non si monta e il più vicino è molto più leggero, non si abbassa: `manca` e avviso sui dischi.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.
+- `cardio.<id>` (id = `c` + istante): `{d, t:'corsa'|'camminata', min, km, fc, f:'facile'|'media'|'dura'}`, scritto a mano dai numeri dell'orologio (un'app web non legge Salute). Non conta nella progressione; una corsa dura oggi o ieri dà solo un avviso (`corsaDura`). `ui.cf` = modulo aperto.
 - File importabili: `{"app":"palestra","tipo":"scheda"|"backup"|"attrezzi"|"tecnica", ...}`.
 
 ## Regole da non rompere
