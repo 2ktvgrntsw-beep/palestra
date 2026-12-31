@@ -27,7 +27,8 @@
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.
 - `cardio.<id>` (id = `c` + istante): `{d, t:'corsa'|'camminata', min, km, fc, f:'facile'|'media'|'dura'}`, scritto a mano dai numeri dell'orologio (un'app web non legge Salute). Non conta nella progressione; una corsa dura oggi o ieri dà solo un avviso (`corsaDura`). `ui.cf` = modulo aperto.
-- File importabili: `{"app":"palestra","tipo":"scheda"|"backup"|"attrezzi"|"tecnica", ...}`.
+- `dieta.attuale`: piano del nutrizionista, solo da consultare: struttura descritta sopra `vDieta`. Arriva da un file `tipo:"dieta"`, mai dal repository. Quantità e alimenti si copiano dal piano, non si inventano né si correggono. Muscoli non è nella barra: si apre da Progressi, Corpo (`#muscoli`).
+- File importabili: `{"app":"palestra","tipo":"scheda"|"backup"|"attrezzi"|"tecnica"|"dieta", ...}`.
 
 ## Regole da non rompere
 - Non rinominare le chiavi `palestra1*` né gli `id` degli esercizi: lo storico è legato a quelli. Mantieni leggibili i dati vecchi.

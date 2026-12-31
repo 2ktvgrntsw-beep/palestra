@@ -90,6 +90,7 @@ button.w+.li,.tt{margin-top:16px}.ob{color:var(--dim);margin:2px 0 0}.ob b{color
 .seg.quattro{grid-template-columns:repeat(4,auto);margin-bottom:14px}.seg.quattro button{padding:8px 2px}
 .ese{width:100%;background:none;border-radius:0;text-align:left;font-weight:500;gap:10px;line-height:1.35}.ese .nm{flex:1}.ese .de{flex:none;font-size:15px;font-weight:600}.ese small{font-weight:400}
 .abc.q{grid-template-columns:repeat(4,minmax(0,1fr))}.abc svg{width:26px;height:26px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;align-items:end}.cal .g{position:relative}.cal u{position:absolute;left:25%;right:25%;bottom:2px;height:3px;border-radius:2px;background:var(--ok)}.cal .s u{background:#0f5c36}
+.dgg{display:grid;gap:6px;margin:10px 0 12px}.die h4{margin:8px 0 2px;font:600 14px/1.4 Barlow,sans-serif;color:var(--gold)}.die ul{list-style:none;margin:0;padding:0}.die li{padding:8px 0;border-top:1px solid var(--line);line-height:1.4;font-size:15px}.die li b{font-size:16px}.die p{margin:0 0 6px;font-size:15px;line-height:1.4}.die ul+p{margin-top:8px}.mx{color:var(--bad)}
 .mis{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px}.li.ms{padding:0}.li.ms span{flex:1}.li.ms button{min-width:44px;color:var(--dim)}
 .sto{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;line-height:1.35}.card>h3+.sto{margin-top:10px}.sto p{margin:0}.sto b{font-weight:600}.sto .da{color:var(--dim)}.sto .de{font-size:15px;font-weight:600}.sto .su{color:var(--bad)}
 .tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.tt th{font-size:14px;font-weight:500;color:var(--dim);text-align:right;padding:4px 0 8px}.tt td{border-top:1px solid var(--line);padding:11px 0;text-align:right;font-weight:600;white-space:nowrap}.tt :first-child{text-align:left}.tt td:first-child{font-weight:400}
@@ -109,7 +110,7 @@ dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;paddi
 <div id="timer" hidden role="timer"><i id="tb"></i><div><span class="tx"><span class="num" id="tt">0:00</span><span id="tp"></span></span><button id="t30">+30 s</button><button id="tx">Salta</button></div></div>
 <nav aria-label="Sezioni"><div>
 <a href="#oggi"><svg viewBox="0 0 24 24"><path d="M3 12h18M6 7v10M3 9.5v5M18 7v10M21 9.5v5"/></svg>Oggi</a>
-<a href="#muscoli"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M6 10c4-1.5 8-1.5 12 0M9 10l.5 5L8 21M15 10l-.5 5L16 21"/></svg>Muscoli</a>
+<a href="#dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7M4.5 3v4.5a2.5 2.5 0 005 0V3M7 10v11M17.5 21v-7M17.5 14c-2 0-3-2-3-5s1.5-6 3-6z"/></svg>Dieta</a>
 <a href="#progressi"><svg viewBox="0 0 24 24"><path d="M3 19l6-7 4 4 8-11M15 5h6v6"/></svg>Progressi</a>
 <a href="#scheda"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.5 8h5M9.5 12h5M9.5 16h3"/></svg>Scheda</a>
 <a href="#altro"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Altro</a>
@@ -179,7 +180,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.24',COL=['piano','stato','sedute','test','misure','cardio'];
+const VERSIONE='1.25',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -388,7 +389,7 @@ function vMuscoli(){
   const v={};for(const m of MU)v[m]=q[m]?.2+.8*(pian[m]?Math.min(1,q[m]/(pian[m]*k)):1):0;
   const ind=MU.filter(m=>pian[m]).sort((a,b)=>(q[a]||0)/pian[a]-(q[b]||0)/pian[b]),tot=sel.reduce((a,s)=>a+Object.values(s.serie||{}).reduce((x,y)=>x+y.length,0),0);
   const m=ui.mus,chi=m?Object.values(cat).filter(e=>e.m[m]):[];
-  return`<div class="cols"><div><div id="stato"></div><h1>Muscoli</h1><p class="dim">${tot?tot+' serie. Più indietro: '+ind[0]+'.':'Nessuna serie.'}</p>
+  return`<div class="cols"><div><div id="stato"></div><button class="txt" id="mcorpo" style="margin:-8px 0 4px">‹ Corpo</button><h1>Muscoli</h1><p class="dim">${tot?tot+' serie. Più indietro: '+ind[0]+'.':'Nessuna serie.'}</p>
   <div class="seg">${[['ciclo','A-B-C'],['7','7 giorni'],['28','28 giorni']].map(([a,b])=>`<button id="per${a}" data-per="${a}" aria-pressed="${per==a}">${b}</button>`).join('')}</div>${figura(v)}</div>
   <div>${m?`<div class="card" style="margin-top:12px"><h3>${mai(m)}</h3><p class="dim" style="margin:6px 0 0">${chi.length?chi.map(e=>esc(e.n)+(e.m[m]<1?' (mezza serie)':'')).join(', '):'Nessun esercizio diretto nella scheda'}</p></div>`:''}
   <div class="mg">${MU.filter(x=>pian[x]||q[x]).map(x=>`<button class="ml ${m==x?'sel':''}" id="mu-${x}" data-mus="${x}"><span>${mai(x)}</span><span>${nf(q[x]||0)}/${nf((pian[x]||0)*k)}</span><span class="barra"><i style="width:${pian[x]?Math.min(100,(q[x]||0)/(pian[x]*k)*100):100}%"></i></span></button>`).join('')}</div></div></div>`}
@@ -470,7 +471,7 @@ function vUno(e){const H=storia(e.id),N=H.filter(x=>!x.del&&!x.test),M=metriche(
 const misure=k=>Object.values(tutti('misure')).filter(m=>m[k]).sort((a,b)=>a.data<b.data?-1:1).map(m=>({d:m.data,v:m[k]}));
 function vCorpo(){const mis=Object.values(tutti('misure')).sort((a,b)=>a.data<b.data?1:-1),V=[['peso','Peso','kg'],['vita','Vita','cm']];
   const form=`<form class="card" id="fm"><h3>Nuova misura <small class="dim">a digiuno, vita all’ombelico</small></h3><div class="mis"><div><label class="lab" for="mp">Peso, kg</label><input id="mp" type="number" step="0.1" inputmode="decimal"></div><div><label class="lab" for="mv">Vita, cm</label><input id="mv" type="number" step="0.5" inputmode="decimal"></div><button>Salva</button></div></form>`;
-  return form+(mis.length?`<div class="gr" style="margin-bottom:12px">${V.map(([k,n,u])=>{const a=misure(k),x=a[a.length-1],d=a.length>1?Math.round((x.v-a[0].v)*10)/10:0;return x?`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${n}</h3><span class="num big">${nf(x.v)} ${u}</span></div><div>${a.length>1?`<span class="dim">${d?(d>0?'+':'−')+nf(Math.abs(d))+' '+u:'invariato'} dal ${dt(a[0].d)}</span>`:''}</div>${a.length>1?`<svg class="g" data-c="${k}" role="img" aria-label="Andamento ${n.toLowerCase()}"></svg>`:`<p class="dim" style="margin:6px 0 0"><small>Primo dato, ${dt(x.d)}</small></p>`}</div>`:''}).join('')}</div>
+  return`<button class="card li ese" id="vmus" style="border:0;padding:14px;border-radius:14px;background:var(--card)"><b class="nm">Muscoli allenati</b><span class="dim">›</span></button>`+form+(mis.length?`<div class="gr" style="margin-bottom:12px">${V.map(([k,n,u])=>{const a=misure(k),x=a[a.length-1],d=a.length>1?Math.round((x.v-a[0].v)*10)/10:0;return x?`<div class="card"><div class="row sp" style="align-items:baseline"><h3>${n}</h3><span class="num big">${nf(x.v)} ${u}</span></div><div>${a.length>1?`<span class="dim">${d?(d>0?'+':'−')+nf(Math.abs(d))+' '+u:'invariato'} dal ${dt(a[0].d)}</span>`:''}</div>${a.length>1?`<svg class="g" data-c="${k}" role="img" aria-label="Andamento ${n.toLowerCase()}"></svg>`:`<p class="dim" style="margin:6px 0 0"><small>Primo dato, ${dt(x.d)}</small></p>`}</div>`:''}).join('')}</div>
   <div class="card"><h3>Misure</h3>${mis.slice(0,8).map(m=>`<div class="li ms"><span>${dt(m.data)}</span><b>${[m.peso&&nf(m.peso)+' kg',m.vita&&nf(m.vita)+' cm'].filter(Boolean).join(' · ')}</b><button type="button" class="txt" data-delmis="${esc(m.data)}" aria-label="Elimina la misura del ${dt(m.data)}">✕</button></div>`).join('')}</div>`:'')}
 function vProgressi(){const t=ui.pr||'forza';
   return`<div id="stato"></div><h1>Progressi</h1>
@@ -501,14 +502,24 @@ function vAltro(){const p=piano(),S=st();return`<div id="stato"></div><h1>Altro<
   <div><h2 style="margin-top:14px">Regole della scheda</h2><div class="card reg">${conDischiScritti(p.testi).map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}</div><p class="dim" style="margin-top:16px"><small>Versione ${VERSIONE}</small></p></div></div>`}
 
 /* --- disegno e azioni --- */
-const V={oggi:vOggi,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
+/* --- Dieta: dieta.attuale = {dal, pasti:[{id, n, fino: ora, prima, b:[{se, t, v:[{n, q, x, m}], da}], dopo, nota}], regole:[{t, v}]}
+   se: 'all' giorno di allenamento, 'rip' riposo, 'fer' lun-ven, 'fes' sab-dom; da: riprende le scelte di un altro pasto. */
+const siAllena=()=>{const og=giorno(Date.now());return!!aperta()||sedute().some(s=>giorno(s.inizio)==og)||cardio().some(x=>x.d==og)||previste()[0]?.d==og};
+function vDieta(){const D=tutti('dieta').attuale;if(!D)return`<div id="stato"></div><h1>Dieta</h1><p class="dim">Nessun piano.</p><button class="hot w" id="imp">Importa file</button>`;
+  const g=new Date().getDay(),all=ui.da??siAllena(),fes=ui.df??(g==0||g==6),ora=new Date().getHours(),ap=ui.dp===''?null:ui.dp||D.pasti.find(x=>ora<x.fino)?.id;
+  const si=b=>!b.se||b.se==(all?'all':'rip')||b.se==(fes?'fes':'fer'),righe=L=>L.map(o=>`<li><b>${esc(o.n)}</b>${o.m?` <small class="mx">${esc(o.m)}</small>`:''}${o.q?`<br>${esc(o.q)}`:''}${o.x?`<br><small class="dim">${esc(o.x)}</small>`:''}</li>`).join('');
+  const due=(k,V,x)=>`<div class="seg" style="grid-template-columns:1fr 1fr;margin:0">${V.map(([v,n])=>`<button id="${k}${v}" data-dg="${k}|${v}" aria-pressed="${!!v==x}">${n}</button>`).join('')}</div>`;
+  const pasto=x=>{const B=x.b.filter(si),op=x.id==ap;return`<section class="es"><button id="dp-${x.id}" data-dp="${x.id}" aria-expanded="${op}"><h3><strong>${esc(x.n)}</strong><span>${op?'':'›'}</span></h3>${op?'':`<span class="dim">${esc(B.flatMap(b=>b.v||[]).map(o=>o.n).slice(0,4).join(', '))}</span>`}</button>${op?`<div class="corpo die">${(x.prima||[]).map(t=>`<p>${esc(t)}</p>`).join('')}${B.map(b=>{const L=b.v||D.pasti.find(y=>y.id==b.da)?.b.flatMap(z=>z.v||[])||[];return`${b.t||L.length>1?`<h4>${esc(b.t||'Una a scelta')}</h4>`:''}<ul>${righe(L)}</ul>`}).join('')}${(x.dopo||[]).map(t=>`<p><b>+</b> ${esc(t)}</p>`).join('')}${x.nota?`<p class="dim"><small>${esc(x.nota)}</small></p>`:''}</div>`:''}</section>`};
+  return`<div id="stato"></div><h1>Dieta</h1><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="dgg">${due('da',[[1,'Allenamento'],['','Riposo']],all)}${due('df',[['','Lun-Ven'],[1,'Sab-Dom']],fes)}</div>${D.pasti.map(pasto).join('')}</div>
+  <div><h2 style="margin-top:14px">Regole</h2><div class="card reg">${(D.regole||[]).map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}</div>${D.dal?`<p class="dim"><small>Piano del ${dt(D.dal,{day:'numeric',month:'long',year:'numeric'})}</small></p>`:''}</div></div>`}
+const V={oggi:vOggi,dieta:vDieta,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
 const vista=()=>V[location.hash.slice(1)]?location.hash.slice(1):'oggi';
 function disegna(forza){
   if(!piano()){const casa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
     app.innerHTML=`<h1>Porta qui la tua scheda</h1>${figura({})}<p>${casa?'Scegli il file della scheda o un backup. Resta solo su questo dispositivo.':'Prima aggiungi l’app alla schermata Home e aprila da lì: i dati di questa pagina e quelli dell’app installata sono separati.'}</p><button class="${casa?'hot ':''}w" id="imp">Importa il file della scheda</button>`;return}
   const a=document.activeElement;if(!forza&&a?.matches?.('input,select')&&app.contains(a)){sporco=true;return}
   sporco=false;const id=a?.id;app.innerHTML=V[vista()]();stato();if(vista()=='progressi')grafici();
-  for(const n of document.querySelectorAll('nav a'))n.hash.slice(1)==vista()?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');
+  for(const n of document.querySelectorAll('nav a'))n.hash.slice(1)==(vista()=='muscoli'?'progressi':vista())?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');
   if(id&&$(id)&&app.contains($(id)))$(id).focus({preventScroll:true});LS.s('palestra1-ui',ui)}
 function chiedi(t,m,si,fn){$('dt').textContent=t;$('dm').textContent=m;$('dy').textContent=si;$('dy').onclick=()=>{$('dlg').close();fn()};$('dlg').showModal()}
 $('dn').onclick=()=>$('dlg').close();
@@ -569,6 +580,10 @@ app.addEventListener('click',ev=>{
   else if(b.id=='indietro'){const i=ui.sx;ui.sx=null;disegna(true);$('se-'+i)?.scrollIntoView({block:'center'});return}
   else if(D.mt)ui.mt=D.mt;
   else if(D.sp)ui.sp=D.sp;
+  else if(b.id=='vmus'){location.hash='muscoli';return}
+  else if(b.id=='mcorpo'){ui.pr='corpo';location.hash='progressi';return}
+  else if(D.dp!=null)ui.dp=b.getAttribute('aria-expanded')=='true'?'':D.dp;
+  else if(D.dg){const[k,v]=D.dg.split('|');ui[k]=!!v}
   else if(b.id=='cnuovo'){ui.cf=nuovoCardio();scrollTo(0,0)}
   else if(b.id=='cvia')ui.cf=null;
   else if(b.id=='tuttiC')ui.tuttiC=!ui.tuttiC;
@@ -600,7 +615,7 @@ app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,n=i=>pa
   document.activeElement?.blur();disegna(true)});
 // Un'altra pagina aperta ha salvato: rileggi, altrimenti il prossimo salvataggio cancellerebbe le sue voci.
 addEventListener('storage',e=>{if(e.key=='palestra1'){dati=LS.g('palestra1',{});disegna()}});
-addEventListener('hashchange',()=>{ui.cf=null;disegna(true);scrollTo(0,0)});
+addEventListener('hashchange',()=>{ui.cf=null;delete ui.da;delete ui.df;delete ui.dp;disegna(true);scrollTo(0,0)});
 
 /* --- backup e importazione ---
    tipo "scheda": sostituisce solo il piano; stato e test entrano se mancano.
@@ -615,7 +630,7 @@ function segnaB(t,fermo){if(t>ultimoB())LS.s('palestra1-backup',t);if(!fermo)dis
 async function esporta(){const ora=Date.now();const n='palestra-backup-'+giorno(Date.now())+'.json',f=new File([copia()],n,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return segnaB(ora)}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);segnaB(ora)}
-const valida=o=>o?.app=='palestra'&&['scheda','backup','attrezzi','tecnica'].includes(o.tipo)&&(o.tipo=='tecnica'?!!o.tecnica&&Object.values(o.tecnica).length>0&&Object.values(o.tecnica).every(L=>Array.isArray(L)&&L.every(x=>/^\d{4}-\d\d-\d\d$/.test(x?.d)&&(!x.v||Array.isArray(x.v)))):o.tipo=='attrezzi'?o.stato?.attrezzi?.bar>0&&!!o.stato.attrezzi.dischi:o.tipo=='backup'||o.piano?.attuale)&&(!o.piano?.attuale||['A','B','C'].every(x=>Array.isArray(o.piano.attuale.sedute?.[x]?.es)));
+const valida=o=>o?.app=='palestra'&&['scheda','backup','attrezzi','tecnica','dieta'].includes(o.tipo)&&(o.tipo=='dieta'?Array.isArray(o.dieta?.attuale?.pasti)&&o.dieta.attuale.pasti.every(x=>x.id&&x.n&&Array.isArray(x.b)):o.tipo=='tecnica'?!!o.tecnica&&Object.values(o.tecnica).length>0&&Object.values(o.tecnica).every(L=>Array.isArray(L)&&L.every(x=>/^\d{4}-\d\d-\d\d$/.test(x?.d)&&(!x.v||Array.isArray(x.v)))):o.tipo=='attrezzi'?o.stato?.attrezzi?.bar>0&&!!o.stato.attrezzi.dischi:o.tipo=='backup'||o.piano?.attuale)&&(!o.piano?.attuale||['A','B','C'].every(x=>Array.isArray(o.piano.attuale.sedute?.[x]?.es)));
 const cambiaBlocco=o=>{const n=o.piano?.attuale?.blocco;return o.tipo=='scheda'&&!!piano()&&n!=null&&n!=piano().blocco};
 function importa(o){const nuovo={...dati},riparte=cambiaBlocco(o);for(const c of COL)if(o[c])nuovo[c]=o.tipo=='scheda'&&c!='piano'?{...o[c],...(dati[c]||{})}:{...(dati[c]||{}),...o[c]};
   if(piano()&&o.piano?.attuale)nuovo.piano={...nuovo.piano,archivio:{...(o.piano.archivio||{}),...catTutti()}};
@@ -626,7 +641,8 @@ function importa(o){const nuovo={...dati},riparte=cambiaBlocco(o);for(const c of
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}
   if(!valida(o))return chiedi('File non riconosciuto','Serve una scheda o un backup.','Scegli un altro file',()=>$('fi').click());
   if(o.tipo=='attrezzi'){const a=o.stato.attrezzi;return chiedi('Aggiornare l’attrezzatura?',`Bilanciere ${nf(a.bar)} kg${a.ez?', EZ '+nf(a.ez)+' kg':''}. Dischi per lato: ${Object.keys(a.dischi).map(Number).filter(d=>a.dischi[d]>0).sort((x,y)=>y-x).map(d=>(a.dischi[d]>1?a.dischi[d]+' da ':'')+nf(d,2)).join(' · ')} kg. Il resto non cambia.`,'Aggiorna',()=>{salva('stato/attrezzi',{...attr(),bar:a.bar,ez:a.ez||0,dischi:a.dischi});ui.D={};disegna(true)})}
-  if(!piano()&&o.tipo=='tecnica')return chiedi('Manca la scheda','Importa prima la scheda, poi le correzioni.','Ho capito',()=>{});
+  if(o.tipo=='dieta'&&piano())return chiedi(tutti('dieta').attuale?'Sostituire la dieta?':'Aggiungere la dieta?','Il resto non cambia.','Importa',()=>{salva('dieta/attuale',o.dieta.attuale);if(vista()=='dieta')disegna(true);else location.hash='dieta'});
+  if(!piano()&&(o.tipo=='tecnica'||o.tipo=='dieta'))return chiedi('Manca la scheda','Importa prima la scheda.','Ho capito',()=>{});
   if(o.tipo=='tecnica'){const cat=catTutti(),si=Object.keys(o.tecnica).filter(i=>cat[i]);if(!si.length)return chiedi('Esercizi non trovati','Non sono nella tua scheda.','Ho capito',()=>{});
     return chiedi('Aggiungere le correzioni?',si.map(i=>cat[i].n).join(', ')+'. Le trovi in “Come si esegue”.','Aggiungi',()=>{salva('stato/tecnica',fondiTecnica(tutti('stato').tecnica,Object.fromEntries(si.map(i=>[i,o.tecnica[i]]))));disegna(true)})}
   if(!piano())return importa(o);
