@@ -180,7 +180,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.28',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.29',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -282,7 +282,7 @@ function vSeduta(s){const dove=dt(s.inizio,{weekday:'long',day:'numeric',month:'
   if(ui.bz)return`<button class="txt" id="annmod" style="margin:-8px 0 4px">‹ Annulla</button><h2 style="margin-top:0">Modifica seduta ${s.tipo}, ${dt(s.inizio)}</h2>${eserciziDi(s).map(e=>{const L=ui.bz[e.id]||[],K=conKg(e);
     return`<div class="card"><h3>${esc(e.n)}</h3>${L.length?`<div class="mr te ${K?'':'nk'}"><span></span>${K?`<span>Kg</span>`:''}<span>${e.u=='s'?'Secondi':'Ripetizioni'}</span><span>RPE</span><span></span></div>`:''}${L.map((x,i)=>{const inp=(k,l)=>`<input id="b${k}-${e.id}-${i}" data-bz="${e.id}|${i}|${k}" type="number" inputmode="decimal" step="any" min="0" value="${x[k]}" aria-label="${l}, serie ${i+1}">`;
       return`<div class="mr ${K?'':'nk'}"><b>${i+1}</b>${K?inp('kg','Kg'):''}${inp('r',e.u=='s'?'Secondi':'Ripetizioni')}<select id="brpe-${e.id}-${i}" data-bz="${e.id}|${i}|rpe" aria-label="RPE, serie ${i+1}">${[...new Set([6,7,8,9,10,x.rpe])].sort((a,b)=>a-b).map(q=>`<option ${q==x.rpe?'selected':''}>${q}</option>`).join('')}</select><button data-bzv="${e.id}|${i}" aria-label="Elimina serie ${i+1}">✕</button></div>`}).join('')}<button class="txt" id="bzp-${e.id}" data-bzp="${e.id}">+ Aggiungi serie</button></div>`}).join('')}<button class="hot w" id="salvamod">Salva le modifiche</button>`;
-  return`<button class="txt" id="indsed" style="margin:-8px 0 4px">‹ Calendario</button><h2 style="margin-top:0">Seduta ${s.tipo}, ${dove}</h2><p class="dim">${durata(s)}${s.deload?', deload':''}.</p>${cartaFatta(s)}<div class="due"><button data-delsed="${esc(s.id)}" style="color:var(--bad)">Elimina</button><button id="modsed" data-s="${esc(s.id)}">Modifica</button></div>`}
+  return`<button class="txt" id="indsed" style="margin:-8px 0 4px">‹ Calendario</button><h2 style="margin-top:0">Seduta ${s.tipo}, ${dove}</h2><p class="dim">${durata(s)}${s.deload?', deload':''}.</p>${cartaFatta(s)}${sedute().filter(x=>x.fine&&x.id!=s.id&&giorno(x.inizio)==giorno(s.inizio)).map(x=>`<button class="w" style="margin-bottom:10px" data-vs="${esc(x.id)}">Stesso giorno: seduta ${x.tipo}</button>`).join('')}<div class="due"><button data-delsed="${esc(s.id)}" style="color:var(--bad)">Elimina</button><button id="modsed" data-s="${esc(s.id)}">Modifica</button></div>`}
 
 // Serie fatte, scritte come nella scheda: "4 × 8, 65 kg"; se le ripetizioni cambiano "8, 7, 7 rip., 42 kg".
 const fattoTxt=(e,L)=>{const k=[],u=e.u=='s'?' s':'';for(const x of L){const g=k[k.length-1];g&&g.kg==x.kg?g.r.push(x.r):k.push({kg:x.kg,r:[x.r]})}
@@ -437,7 +437,7 @@ function vSedute(){const S=sedute().filter(s=>s.fine),v=ui.vs&&S.find(s=>s.id==u
     h+=L?`<button class="${c} s" data-vs="${esc(L[L.length-1].id)}" aria-label="${dt(k)}, seduta ${L.map(s=>s.tipo).join(' e ')}${x?' e '+x.t:''}">${g}<b>${L.map(s=>s.tipo).join(' ')}</b></button>`:x?`<button class="${c}" data-vc="${esc(x.id)}" aria-label="${dt(k)}, ${x.t}">${g}${CORRE}</button>`:pv[k]?`<i class="${c} pv ${pv[k].del?'dl':''}" title="${dt(k)}, prevista ${pv[k].tipo}${pv[k].del?', deload':''}">${g}<b>${pv[k].tipo}</b></i>`:`<i class="${c}"${rip?` title="${dt(k)}, riposo"`:''}>${g}</i>`}
   h+='</div>'+(PV.length?`<p class="dim" style="margin:10px 0 0"><small>Azzurro: riposo. Tratteggio: previste.${PV[0].del&&norm?' Carichi normali da '+dt(norm.d,{weekday:'short',day:'numeric',month:'short'})+'.':''}${ult?' Test verso il '+dt(fine,{day:'numeric',month:'long'})+'.':''}</small></p>`:'')+'</div>';h+=cartaCardio();if(!S.length)return h;
   h+=statistiche(S,me>og.slice(0,7)?og.slice(0,7):me);
-  return h+`<div class="card"><h3>Ultime sedute</h3>${S.slice(ui.tutte?0:-4).reverse().map(s=>`<button class="li ese" data-vs="${esc(s.id)}"><span class="nm">${dt(s.inizio,{weekday:'short',day:'numeric',month:'short'})}, seduta ${s.tipo}<br><small class="dim">${durata(s)}${s.deload?', deload':''}</small></span><span class="dim">›</span></button>`).join('')}${S.length>4?`<button class="w" id="tutte">${ui.tutte?'Mostra solo le ultime':'Mostra tutte ('+S.length+')'}</button>`:''}</div>`}
+  return h}
 /* --- storico di un esercizio: sedute chiuse e test, dal più vecchio --- */
 function storia(id){return sedute().filter(s=>s.fine&&s.serie?.[id]?.length).map(s=>({d:giorno(s.inizio),L:s.serie[id],del:!!s.deload})).concat(tests().filter(t=>t[id]?.r).map(t=>({d:t.data,L:[t[id]],test:1,et:t.etichetta}))).sort((a,b)=>a.d<b.d?-1:1)}
 const cima=L=>Math.max(...L.map(x=>x.kg)),conKg=e=>e.t!='cl'&&e.t!='ela',conStima=e=>conKg(e)&&e.u!='s'&&e.hi<=12;
@@ -591,7 +591,6 @@ app.addEventListener('click',ev=>{
   else if(b.id=='celim')return chiedi('Eliminare?',dt(ui.cf.d)+', '+ui.cf.t,'Elimina',()=>{salva('cardio/'+ui.cf.id,null);ui.cf=null;disegna(true)});
   else if(b.id=='tutteE')ui.tutteE=!ui.tutteE;
   else if(D.pr){if(D.pr=='esercizi')ui.sx=null;ui.vs=ui.bz=null;ui.pr=D.pr}
-  else if(b.id=='tutte')ui.tutte=!ui.tutte;
   else if(D.per)ui.per=D.per;else if(D.mus)ui.mus=ui.mus==D.mus?null:D.mus;else if(D.sed)ui.sed=D.sed;
   else if(D.delsed)return chiedi('Eliminare la seduta?','Non si può recuperare.','Elimina',()=>{salva('sedute/'+D.delsed,null);ui.vs=ui.bz=null;disegna(true)});
   else if(D.delmis)return chiedi('Eliminare la misura?',dt(D.delmis),'Elimina',()=>{salva('misure/'+D.delmis,null);disegna(true)});
