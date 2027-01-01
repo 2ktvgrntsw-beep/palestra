@@ -14,7 +14,7 @@
 ## Dati (localStorage, chiave `palestra1`)
 - `piano.attuale`: sedute A/B/C. Esercizio: `id, n, s, lo, hi, kg, t, rpe, rec, m`; facoltativi `note, sic, video, lato, u, ss, da, cicli, fermo, rt, rip, dmax, come`. `come`: elenco di passi dell'esecuzione. `rip`: ripetizioni da cui ripartire dopo un aumento di carico; `dmax`: disco più grande usabile al landmine.
   `t`: `bil` bilanciere, `man` manubri, `car` carrucola, `land` landmine, `zav` zavorra, `cl` corpo libero, `ela` elastico. `m`: muscolo = 1 diretto, 0,5 in aiuto. `cicli`: `d` dispari, `p` pari.
-- `piano.regole` (facoltativo): `riposo` giorni minimi tra sedute, `deloadDa` giri dopo i quali proporre il deload se la fatica è alta, `avvicinamento` quote del carico per il primo esercizio (0 = asta vuota), `settimana` sedute a settimana (calendario previsto, mai vincolante: `previste`), `minuti` durata voluta (cosa saltare: `daSaltare`). Le regole vengono dalla scheda: senza il campo la funzione è spenta.
+- `piano.regole` (facoltativo): `riposo` giorni minimi tra sedute (solo per le date previste), `deloadDa` giri dopo i quali proporre il deload se la fatica è alta, `avvicinamento` quote del carico per il primo esercizio (0 = asta vuota), `settimana` sedute a settimana (calendario previsto, mai vincolante: `previste`), `minuti` durata voluta (cosa saltare: `daSaltare`). Le regole vengono dalla scheda: senza il campo la funzione è spenta.
 - Superserie: stessa etichetta `ss` (o esercizi vicini con `ss` se il primo ha `rec` 0). I numeri 1, 2, 3A, 3B sono calcolati da `sigle`, non salvati.
 - `piano.archivio`: esercizi `{id: esercizio}` delle schede precedenti, riempito all'importazione: serve allo storico. Per leggere lo storico usa `catTutti`, non `catalogo`.
 - `stato.app`: blocco, ciclo (0 = deload iniziale, oltre `piano.cicli` = deload e test), prossima, `del` (deload scelto a mano, fino alla seduta C; non consuma il giro), `delDa` (solo dopo "Carichi normali" in un deload della scheda: ciclo a cui tornare se si rimette il deload prima di chiudere una seduta). A schermo non si nominano blocchi e cicli.
@@ -22,7 +22,7 @@
 - `stato.tecnica`: `{id: [{d, v:[{e: errore, c: correzione}], ok}]}`, dai video analizzati fuori dall'app; arriva da un file `tipo:"tecnica"` con `tecnica` nella stessa forma e si unisce per data.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`, più `a:'ez'` se fatta con l'EZ; `fine` nullo = seduta aperta.
 - Seduta chiusa: si apre da Progressi, Calendario (`ui.pr` resta `sedute`, `ui.vs`); la modifica lavora su una bozza (`ui.bz`) e non tocca `prossima` né il ciclo.
-- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo, file o "Copia per Claude". L'avviso (`cartaBackup`) esce dopo ogni C chiusa e resta finché non si salva.
+- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo, file o "Copia per Claude". Si legge solo in Altro: niente avvisi di backup né di riposo in Oggi o a fine seduta, per scelta.
 - Se il carico previsto non si monta e il più vicino è molto più leggero, non si abbassa: `manca` e avviso sui dischi.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.

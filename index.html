@@ -180,7 +180,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.26',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.27',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -274,10 +274,8 @@ function prossimaTxt(s,e){const L=s.serie[e.id],poi=s.deload&&!isDel(s.ciclo)?s.
   return`<p class="pro">Prossima: <span style="color:var(${su?'--ok':'--ink'})">${del?'deload, ':s.deload?'':g.kg>kg?'sali a ':g.kg<kg?'scendi a ':''}${esc(car(e,g.kg))} × ${r}</span></p>`}
 function cartaFatta(s){const es=eserciziDi(s),N=sigle(gruppi(es));return`<div class="card"><h3>Fatto</h3>${es.filter(e=>s.serie[e.id]?.length).map(e=>{const L=s.serie[e.id];
   return`<div class="li" style="display:block"><b><i class="nu" style="font-style:normal;margin-right:8px">${N[e.id]}</i>${esc(e.n)}</b><p style="margin:4px 0 0">${fattoTxt(e,L)}<small class="dim">, RPE ${[...new Set(L.map(x=>nf(x.rpe)))].join(', ')}</small></p>${prossimaTxt(s,e)}</div>`}).join('')}</div>`}
-// A fine giro, finché non salvi: dopo una C chiusa, o comunque dopo OGNI sedute.
-const cartaBackup=()=>{const n=daSalvare();return giroDaSalvare()||n>=OGNI?`<div class="card"><h3>${giroDaSalvare()?'Giro finito':'Backup'}</h3><p class="dim" id="tbk">${n==1?'Una seduta':n+' sedute'} da salvare.</p><div class="due"><button class="hot" id="backup">Copia per Claude</button><button id="file">Salva file</button></div></div>`:''};
 function vFatta(s){const S=st(),es=eserciziDi(s),salt=es.filter(e=>!s.serie[e.id]?.length).length;
-  return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${durata(s)}${s.deload?', deload':''}${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>${cartaBackup()}
+  return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${durata(s)}${s.deload?', deload':''}${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>
   <button class="hot w" id="visto" style="margin:4px 0 14px">Vai alla seduta ${S.prossima}</button>${cartaFatta(s)}<button class="w" id="modsed" data-s="${esc(s.id)}">Modifica questa seduta</button>${inDel(S)?`<p class="dim">Deload. ${perche(S)}</p>`:''}`}
 // Una seduta chiusa aperta da Progressi. ui.vs = quale, ui.bz = bozza delle serie mentre la si modifica.
 function vSeduta(s){const dove=dt(s.inizio,{weekday:'long',day:'numeric',month:'long'});
@@ -294,7 +292,6 @@ const fattoTxt=(e,L)=>{const k=[],u=e.u=='s'?' s':'';for(const x of L){const g=k
 /* --- regole scritte nella scheda: piano.regole {riposo: giorni, deloadDa: giri, avvicinamento: [quote del carico], settimana: sedute, minuti: durata voluta} --- */
 const regole=()=>piano().regole||{};
 // Giorni di calendario dall'ultima seduta chiusa, se sono meno del recupero previsto.
-function pocoRiposo(){const u=sedute().filter(s=>s.fine).pop(),g=regole().riposo;if(!u||!g)return null;const d=Math.round((new Date(giorno(Date.now())+'T12:00')-new Date(giorno(u.inizio)+'T12:00'))/864e5);return d>=0&&d<=g?{d,u}:null}
 // Sedute previste su date vere, dalla prossima ai test. Solo indicative: si ricalcolano da quelle fatte davvero.
 function previste(){const n=regole().settimana;if(!n)return[];const S=st(),passo=(regole().riposo||0)+1,ap=aperta(),F=sedute(),out=[],per={},lun=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return giorno(x.getTime())};
   let k='ABC'.indexOf(S.prossima),c=S.ciclo,del=!!S.del;const avanti=()=>{if(k==2){if(!del||isDel(c))c++;del=false}k=(k+1)%3};
@@ -344,7 +341,7 @@ function vOggi(){
   // Su telefono i muscoli stanno in fondo, così il primo esercizio è subito in alto.
   const largo=innerWidth>=860,musc=`<details class="inf mus" id="mo" ${ui.mo||largo?'open':''}><summary>Muscoli di questa seduta</summary>${figura(v,1)}<p class="dim" style="text-align:center">${MU.filter(m=>p[m]).sort((a,b)=>p[b]-p[a]).map(m=>`<span style="white-space:nowrap">${m} ${att?nf(q[m]||0)+'/':''}${nf(p[m])}</span>`).join(' · ')}</p></details>`;
   if(att)h+=`<div class="row" style="margin-bottom:2px;flex-wrap:nowrap"><div class="barra" style="flex:1"><i style="width:${Math.min(100,fatte/tot*100)}%"></i></div><b>${fatte} di ${tot} serie</b></div>`+(largo?musc:'');
-  else{const pr=pocoRiposo(),dp=deloadPrima(),cd=corsaDura(es);h+=abc+(cd?`<div class="fasc su"><p><small>${cd} corsa dura: gambe stanche, occhio all’RPE.</small></p></div>`:'')+(pr?`<div class="fasc su"><p><small>${pr.d?'Ieri':'Oggi'} la ${pr.u.tipo}: meglio ${regole().riposo==1?'un giorno':regole().riposo+' giorni'} di riposo.</small></p></div>`:'')+(dp?`<div class="fasc giu"><p><b>Fatica alta</b><br><small class="dim">${dp.n} esercizi su ${dp.su} in calo o oltre l’RPE.</small></p><button id="fadel">Fai il deload</button></div>`:'')+(c.del?`<div class="fasc"><p><b>Deload.</b> <small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+cartaBackup()+(largo?musc:'')}
+  else{const dp=deloadPrima(),cd=corsaDura(es);h+=abc+(cd?`<div class="fasc su"><p><small>${cd} corsa dura: gambe stanche, occhio all’RPE.</small></p></div>`:'')+(dp?`<div class="fasc giu"><p><b>Fatica alta</b><br><small class="dim">${dp.n} esercizi su ${dp.su} in calo o oltre l’RPE.</small></p><button id="fadel">Fai il deload</button></div>`:'')+(c.del?`<div class="fasc"><p><b>Deload.</b> <small class="dim">${perche(st())}</small></p><button id="norm">Carichi normali</button></div>`:'')+(largo?musc:'')}
   h+='</div><div>';
   const ap=ui.aperto===''?null:es.find(e=>e.id==ui.aperto)?.id??tocca(GR.find(g=>tocca(g,f,c.del))||[],f,c.del)?.id;
   for(const g_ of GR){const ss=g_.length>1;if(ss){const nx=tocca(g_,f,c.del),mx=Math.max(...g_.map(x=>nser(x,c.del)));
@@ -598,7 +595,7 @@ app.addEventListener('click',ev=>{
   else if(D.per)ui.per=D.per;else if(D.mus)ui.mus=ui.mus==D.mus?null:D.mus;else if(D.sed)ui.sed=D.sed;
   else if(D.delsed)return chiedi('Eliminare la seduta?','Non si può recuperare.','Elimina',()=>{salva('sedute/'+D.delsed,null);ui.vs=ui.bz=null;disegna(true)});
   else if(D.delmis)return chiedi('Eliminare la misura?',dt(D.delmis),'Elimina',()=>{salva('misure/'+D.delmis,null);disegna(true)});
-  else if(b.id=='backup'){const ora=Date.now();navigator.clipboard.writeText(copia()).then(()=>{const q=!!$('tbk');segnaB(ora,q);if(q)$('tbk').textContent='Copiati: incollali su Claude.';const c=$('backup');if(c)c.textContent='Copiati'},()=>b.textContent='Riprova');return}
+  else if(b.id=='backup'){const ora=Date.now();navigator.clipboard.writeText(copia()).then(()=>{segnaB(ora);const c=$('backup');if(c)c.textContent='Copiati'},()=>b.textContent='Riprova');return}
   else if(b.id=='file')return esporta();
   else if(b.id=='imp')return $('fi').click();
   else return;disegna(true)});
@@ -626,9 +623,9 @@ addEventListener('hashchange',()=>{ui.cf=null;delete ui.da;delete ui.df;delete u
    tipo "backup": unisce tutto, a parità di voce vince il file. */
 const copia=()=>JSON.stringify({app:'palestra',tipo:'backup',creato:new Date().toISOString(),...Object.fromEntries(COL.map(c=>[c,tutti(c)]))});
 // Promemoria: sedute chiuse dopo l'ultimo backup riuscito, su questo dispositivo.
-const OGNI=6,ultimoB=()=>LS.g('palestra1-backup',0),nonSalvate=()=>sedute().filter(s=>s.fine>ultimoB()),daSalvare=()=>nonSalvate().length,giroDaSalvare=()=>nonSalvate().some(s=>s.tipo=='C');
+const ultimoB=()=>LS.g('palestra1-backup',0),daSalvare=()=>sedute().filter(s=>s.fine>ultimoB()).length;
 // Vale anche la copia negli appunti. fermo: non ridisegnare, così l'avviso resta a dire che cosa fare.
-function segnaB(t,fermo){if(t>ultimoB())LS.s('palestra1-backup',t);if(!fermo)disegna(true)}
+function segnaB(t){if(t>ultimoB())LS.s('palestra1-backup',t);disegna(true)}
 async function esporta(){const ora=Date.now();const n='palestra-backup-'+giorno(Date.now())+'.json',f=new File([copia()],n,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return segnaB(ora)}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);segnaB(ora)}
