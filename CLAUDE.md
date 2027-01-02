@@ -28,7 +28,6 @@
 - `test.<data>`, `misure.<data>`.
 - `cardio.<id>` (id = `c` + istante): `{d, t:'corsa'|'camminata', min, km, fc, f:'facile'|'media'|'dura'}`, scritto a mano dai numeri dell'orologio (un'app web non legge Salute). Non conta nella progressione; una corsa dura oggi o ieri dà solo un avviso (`corsaDura`). `ui.cf` = modulo aperto.
 - `dieta.attuale`: piano del nutrizionista, solo da consultare: struttura descritta sopra `vDieta`. Arriva da un file `tipo:"dieta"`, mai dal repository. Quantità e alimenti si copiano dal piano, non si inventano né si correggono. Muscoli non è nella barra: si apre da Progressi, Corpo (`#muscoli`).
-- `spesa.attuale`: volte a settimana, porzioni, spunte e aggiunte; le quantità vengono da `dieta.attuale.spesa` (struttura sopra `vSpesa`). Senza quel campo la lista non compare. Si apre da Dieta (`#spesa`).
 - File importabili: `{"app":"palestra","tipo":"scheda"|"backup"|"attrezzi"|"tecnica"|"dieta", ...}`.
 
 ## Regole da non rompere
