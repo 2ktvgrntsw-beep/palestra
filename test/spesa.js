@@ -12,5 +12,6 @@ ok('settimana: totali, massimi, varietà, mai da confermare',()=>{for(let i=0;i<
 ok('settimana: prima i piatti non usati',()=>{for(let i=0;i<50;i++)assert(settimana({gruppi:[{id:'g',n:'',tot:1,v:[{id:'a',c:'1'},{id:'b',c:'2'}]}]},{a:1}).b==1)});
 ok('settimana: se tutto è al massimo si ferma',()=>assert.deepEqual(settimana({max:{X:1},gruppi:[{id:'g',n:'',tot:3,v:[{id:'a',c:'X'}]}]}),{a:1}));
 ok('lista: somma e ordina per reparto',()=>{const L=listaSpesa(sp,{a:1,b:2});assert.deepEqual(L.map(g=>g.r),['Frutta','Banco','Dispensa']);assert.equal(L[0].v[0].q,400);assert.equal(L[1].v[0].q,4)});
+ok('lista: porzioni, anche sui fissi',()=>{const L=listaSpesa({...sp,fissi:[['Olio',10,'g','Dispensa']]},{b:1},1.5);assert.deepEqual(L.flatMap(g=>g.v).map(x=>x.q),[225,3,15])});
 ok('lista vuota senza piatti',()=>assert.deepEqual(listaSpesa(sp,{}),[]));
 ok('quantità',()=>assert.deepEqual([[5,'g'],[215,'g'],[1230,'g'],[2,'']].map(([q,u])=>quanto({q,u})),['5 g','220 g','1,25 kg','2']));

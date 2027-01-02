@@ -188,8 +188,8 @@ function settimana(sp,prec={},caso=Math.random){const n={},libero=x=>sp.max?.[x.
       const x=nuovi[0]||A.filter(x=>U.includes(x)).sort((a,b)=>n[a.id]-n[b.id])[0]||A[0];if(!x)break;
       if(!U.includes(x))U.push(x);n[x.id]=(n[x.id]||0)+1;t++}}
   return n}
-// Ingredienti [nome, quantità, unità, reparto] sommati per nome e unità. fissi: una volta a settimana, se c'è almeno un piatto.
-function listaSpesa(sp,n){const M=new Map(),piu=([nome,q,u='',r='Altro'],k)=>{const c=nome+'|'+u,y=M.get(c)||{k:c,n:nome,u,r,q:0};y.q+=(q||0)*k;M.set(c,y)};let t=0;
+// Ingredienti [nome, quantità, unità, reparto] sommati per nome e unità. fissi: una volta a settimana, se c'è almeno un piatto. p = porzioni (1 = solo io).
+function listaSpesa(sp,n,p=1){const M=new Map(),piu=([nome,q,u='',r='Altro'],k)=>{const c=nome+'|'+u,y=M.get(c)||{k:c,n:nome,u,r,q:0};y.q+=(q||0)*k*p;M.set(c,y)};let t=0;
   for(const x of sp.gruppi.flatMap(g=>g.v)){const k=n[x.id]||0;if(k>0){t++;(x.i||[]).forEach(i=>piu(i,k))}}
   if(t)(sp.fissi||[]).forEach(i=>piu(i,1));
   const R=[...new Set([...(sp.reparti||[]),...[...M.values()].map(x=>x.r)])];
@@ -202,11 +202,11 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.34',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.35',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
-function stato(){const e=$('stato');if(e){e.textContent=salvato?'':'Il telefono non riesce a salvare: fai subito un backup da Scheda';e.style.color='var(--bad)'}}
+function stato(){const e=$('stato');if(e){e.textContent=salvato?'':'Il telefono non riesce a salvare: fai subito un backup da Altro';e.style.color='var(--bad)'}}
 
 /* --- stato dell'interfaccia --- */
 const ui=Object.assign({tipo:null,aperto:null,D:{},per:'ciclo',mus:null,inv:false,sed:'A'},LS.g('palestra1-ui',{}));
@@ -519,19 +519,23 @@ function vAltro(){const p=piano(),S=st();return`<div id="stato"></div><h1>Altro<
 /* --- disegno e azioni --- */
 /* --- Dieta: dieta.attuale = {dal, pasti:[{id, n, fino: ora, prima, b:[{se, t, v:[{n, q, x, m}], da}], dopo, nota}], regole:[{t, v}]}
    spesa (facoltativo) = {reparti, max:{categoria: volte}, fissi:[ingrediente], gruppi:[{id, n, tot, vari, v:[{id, n, c, i:[ingrediente], come, nuovo}]}]}.
-   Scelte e spunte stanno in dieta.spesa = {n:{id piatto: volte}, ok:{ingrediente: quantità presa}, mie:[{n, ok}]}.
+   Scelte e spunte stanno in dieta.spesa = {n:{id piatto: volte}, ok:{ingrediente: quantità presa}, mie:[{n, ok}], p: porzioni}.
    se: 'all' giorno di allenamento, 'rip' riposo, 'fer' lun-ven, 'fes' sab-dom; da: riprende le scelte di un altro pasto. */
 const siAllena=()=>{const og=giorno(Date.now());return!!aperta()||sedute().some(s=>giorno(s.inizio)==og)||cardio().some(x=>x.d==og)||previste()[0]?.d==og};
-const SP=()=>({n:{},ok:{},mie:[],...(tutti('dieta').spesa||{})});
+const SP=()=>({n:{},ok:{},mie:[],p:1,...(tutti('dieta').spesa||{})});
 const vociD=x=>`<div class="seg" style="margin:10px 0 12px">${[['','Pasti'],['sett','Settimana'],['spesa','Spesa']].map(([v,n])=>`<button id="dv${v}" data-dv="${v}" aria-pressed="${v==x}">${n}</button>`).join('')}</div>`;
 function vSettimana(sp){const S=SP(),tot=Object.values(S.n).some(x=>x>0);
-  const piatto=x=>{const k=S.n[x.id]||0,m=sp.max?.[x.c],oltre=m!=null&&k&&volteCat(sp,S.n,x.c)>m;return`<div class="li pt"><div><b>${esc(x.n)}</b>${x.nuovo?' <small class="nv">da confermare</small>':''}${m!=null?` <small class="${oltre?'mx':'dim'}">max ${m} a settimana</small>`:''}${x.i?.length?`<br><small class="dim">${x.i.map(i=>esc(i[0].toLowerCase())+(i[1]?' '+quanto({q:i[1],u:i[2]}):'')).join(', ')}</small>`:''}${x.come?`<br><small>${esc(x.come)}</small>`:''}</div><div class="cn"><button id="sm-${esc(x.id)}" data-sn="${esc(x.id)}|-1" aria-label="Togli ${esc(x.n)}" ${k?'':'disabled'}>−</button><b class="num">${k}</b><button id="sp-${esc(x.id)}" data-sn="${esc(x.id)}|1" aria-label="Aggiungi ${esc(x.n)}">+</button></div></div>`};
+  const piatto=x=>{const k=S.n[x.id]||0,m=sp.max?.[x.c],oltre=m!=null&&k&&volteCat(sp,S.n,x.c)>m;return`<div class="li pt"><div><b>${esc(x.n)}</b>${x.nuovo?' <small class="nv">da confermare</small>':''}${m!=null?` <small class="${oltre?'mx':'dim'}">max ${m} a settimana</small>`:''}${x.i?.length?`<br><small class="dim">${x.i.map(i=>esc(i[0].toLowerCase())+(i[1]?'&nbsp;'+quanto({q:i[1],u:i[2]}).replace(' ','&nbsp;'):'')).join(', ')}</small>`:''}${x.come?`<br><small>${esc(x.come)}</small>`:''}</div><div class="cn"><button id="sm-${esc(x.id)}" data-sn="${esc(x.id)}|-1" aria-label="Togli ${esc(x.n)}" ${k?'':'disabled'}>−</button><b class="num">${k}</b><button id="sp-${esc(x.id)}" data-sn="${esc(x.id)}|1" aria-label="Aggiungi ${esc(x.n)}">+</button></div></div>`};
   return`<button class="w ${tot?'':'hot'}" id="propsett" style="margin-bottom:12px">Proponi la settimana</button>${sp.gruppi.map(g=>{const k=g.v.reduce((a,x)=>a+(S.n[x.id]||0),0),op=ui.dg==g.id;
     return`<section class="es ${k>=g.tot?'fatto':''}"><button id="dg-${esc(g.id)}" data-gs="${esc(g.id)}" aria-expanded="${op}"><h3><strong>${esc(g.n)}</strong><span>${k} di ${g.tot}</span></h3>${op?'':`<span class="dim">${g.v.filter(x=>S.n[x.id]>0).map(x=>esc(x.n)+(S.n[x.id]>1?' × '+S.n[x.id]:'')).join(', ')}</span>`}</button>${op?`<div class="corpo">${g.v.map(piatto).join('')}</div>`:''}</section>`}).join('')}`}
-function vSpesa(sp){const S=SP(),L=listaSpesa(sp,S.n),preso=x=>S.ok[x.k]!=null&&S.ok[x.k]>=x.q,tutte=L.flatMap(g=>g.v);
+const presoS=(S,x)=>S.ok[x.k]!=null&&S.ok[x.k]>=x.q;
+function vSpesa(sp){const S=SP(),L=listaSpesa(sp,S.n,S.p),preso=x=>presoS(S,x),tutte=L.flatMap(g=>g.v);
   const riga=(id,at,n,q,ok)=>`<button class="li sps" id="${id}" ${at} role="checkbox" aria-checked="${ok}"><i></i><span>${esc(n)}</span><small>${q}</small></button>`;let c=0;
-  return`${L.length?`<p class="dim">${tutte.filter(preso).length+S.mie.filter(x=>x.ok).length} di ${tutte.length+S.mie.length} presi</p>`:'<p class="dim">Scegli prima i piatti in Settimana.</p>'}<div class="gr">${L.map(g=>`<section class="card"><h3>${esc(g.r)}</h3>${g.v.map(x=>riga('sk'+c++,`data-sk="${esc(x.k)}" data-q="${x.q}"`,x.n,quanto(x),preso(x))).join('')}</section>`).join('')}
-  <section class="card"><h3>Altro da comprare</h3>${S.mie.map((x,i)=>`<div class="row" style="flex-wrap:nowrap">${riga('sy'+i,`data-sy="${i}"`,x.n,'',!!x.ok)}<button class="txt" data-sz="${i}" aria-label="Elimina ${esc(x.n)}" style="min-width:44px">✕</button></div>`).join('')}<form id="fsp" class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="spn" aria-label="Aggiungi alla lista" maxlength="60" autocomplete="off"><button style="flex:none">Aggiungi</button></form></section></div>`}
+  return`${L.length?`<div class="seg quattro" style="margin:0 0 10px">${[[1,'Solo io'],[1.5,'Io + ½'],[1.75,'Io + ¾'],[2,'In due']].map(([x,n])=>`<button id="por${x*100}" data-por="${x}" aria-pressed="${S.p==x}">${n}</button>`).join('')}</div><p class="dim">${tutte.filter(preso).length+S.mie.filter(x=>x.ok).length} di ${tutte.length+S.mie.length} presi</p>`:'<p class="dim">Scegli prima i piatti in Settimana.</p>'}<div class="gr">${L.map(g=>`<section class="card"><h3>${esc(g.r)}</h3>${g.v.map(x=>riga('sk'+c++,`data-sk="${esc(x.k)}" data-q="${x.q}"`,x.n,quanto(x),preso(x))).join('')}</section>`).join('')}
+  <section class="card"><h3>Altro da comprare</h3>${S.mie.map((x,i)=>`<div class="row" style="flex-wrap:nowrap">${riga('sy'+i,`data-sy="${i}"`,x.n,'',!!x.ok)}<button class="txt" data-sz="${i}" aria-label="Elimina ${esc(x.n)}" style="min-width:44px">✕</button></div>`).join('')}<form id="fsp" class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="spn" aria-label="Aggiungi alla lista" maxlength="60" autocomplete="off"><button style="flex:none">Aggiungi</button></form></section></div>${tutte.some(x=>!preso(x))||S.mie.some(x=>!x.ok)?'<button class="hot w" id="condsp" style="margin-top:12px">Condividi ciò che manca</button>':''}`}
+async function condividiSpesa(b){const S=SP(),t=[...listaSpesa(tutti('dieta').attuale.spesa,S.n,S.p).flatMap(g=>g.v).filter(x=>!presoS(S,x)).map(x=>x.n+(x.q?', '+quanto(x):'')),...S.mie.filter(x=>!x.ok).map(x=>x.n)].join('\n');
+  if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}
+  try{await navigator.clipboard.writeText(t);b.textContent='Copiata'}catch{b.textContent='Riprova'}}
 function vDieta(){const D=tutti('dieta').attuale;if(!D)return`<div id="stato"></div><h1>Dieta</h1><p class="dim">Nessun piano.</p><button class="hot w" id="imp">Importa file</button>`;
   const dv=D.spesa?ui.dv||'':'';if(dv)return`<div id="stato"></div><h1>Dieta</h1>${vociD(dv)}${dv=='sett'?vSettimana(D.spesa):vSpesa(D.spesa)}`;
   const g=new Date().getDay(),all=ui.da??siAllena(),fes=ui.df??(g==0||g==6),ora=new Date().getHours(),ap=ui.dp===''?null:ui.dp||D.pasti.find(x=>ora<x.fino)?.id;
@@ -615,6 +619,8 @@ app.addEventListener('click',ev=>{
   else if(D.sn){const[i,x]=D.sn.split('|'),S=SP();salva('dieta/spesa',{...S,n:{...S.n,[i]:Math.max(0,(S.n[i]||0)+ +x)}})}
   else if(b.id=='propsett'){const S=SP(),fai=()=>{salva('dieta/spesa',{...S,n:settimana(tutti('dieta').attuale.spesa,S.n),ok:{},mie:S.mie.filter(x=>!x.ok)});ui.dg='';disegna(true)};
     return Object.values(S.n).some(x=>x>0)?chiedi('Nuova settimana?','Sostituisce i piatti scelti e azzera le spunte della spesa.','Proponi',fai):fai()}
+  else if(D.por)salva('dieta/spesa',{...SP(),p:+D.por});
+  else if(b.id=='condsp')return condividiSpesa(b);
   else if(D.sk){const S=SP(),ok={...S.ok};if(b.getAttribute('aria-checked')=='true')delete ok[D.sk];else ok[D.sk]=+D.q;salva('dieta/spesa',{...S,ok})}
   else if(D.sy){const S=SP();salva('dieta/spesa',{...S,mie:S.mie.map((x,i)=>i==D.sy?{...x,ok:!x.ok}:x)})}
   else if(D.sz){const S=SP();salva('dieta/spesa',{...S,mie:S.mie.filter((x,i)=>i!=D.sz)})}
