@@ -181,7 +181,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.30',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.31',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -264,8 +264,7 @@ const conta=(es,f)=>{const o={};for(const e of es)for(const m in e.m)o[m]=(o[m]|
 const catTutti=()=>({...(tutti('piano').archivio||{}),...catalogo()});
 const catalogo=()=>Object.fromEntries('ABC'.split('').flatMap(x=>piano().sedute[x].es.map(e=>[e.id,e])));
 
-/* --- riepilogo dopo la chiusura --- */
-const appenaChiusa=()=>{const s=ui.fatta&&!aperta()&&tutti('sedute')[ui.fatta];return s&&s.fine&&Date.now()-s.fine<216e5&&(s.blocco||2)==(st().blocco||2)?s:null};
+/* --- seduta chiusa: si apre solo dal Calendario, a fine seduta si passa subito alla prossima --- */
 // Esercizi di una seduta chiusa: quelli previsti e quelli fatti che la scheda di oggi non ha più.
 const eserciziDi=s=>{const cat=catTutti(),P=(s.blocco??2)==st().blocco?lista(s.tipo,s.ciclo,s.inv):[],ids=new Set(P.map(e=>e.id));return[...P,...Object.keys(s.serie).filter(i=>!ids.has(i)&&cat[i]).map(i=>cat[i])]};
 const durata=s=>{const n=Object.values(s.serie).flat().length;return(n==1?'1 serie':n+' serie')+' in '+Math.round((s.fine-s.inizio)/6e4)+' min'};
@@ -276,9 +275,6 @@ function prossimaTxt(s,e){const L=s.serie[e.id],poi=s.deload&&!isDel(s.ciclo)?s.
 function cartaFatta(s){const es=eserciziDi(s).filter(e=>s.serie[e.id]?.length),N=sigle(gruppi(eserciziDi(s))),P=es.map(e=>prossimaTxt(s,e));
   return`<div class="card fat"><div class="row sp"><h3>Fatto</h3>${P.some(Boolean)?'<h3>Prossima volta</h3>':''}</div>${es.map((e,i)=>{const L=s.serie[e.id];
     return`<div class="li"><i class="nu">${N[e.id]}</i><div><b>${esc(e.n)}</b><p><span>${fattoTxt(e,L)}<small class="dim">, RPE ${[...new Set(L.map(x=>nf(x.rpe)))].join(', ')}</small></span>${P[i]}</p></div></div>`}).join('')}</div>`}
-function vFatta(s){const S=st(),es=eserciziDi(s),salt=es.filter(e=>!s.serie[e.id]?.length).length;
-  return`<div id="stato"></div><h1>Seduta ${s.tipo} chiusa</h1><p class="dim">${durata(s)}${s.deload?', deload':''}${salt?salt==1?', un esercizio saltato':', '+salt+' esercizi saltati':''}.</p>
-  <button class="hot w" id="visto" style="margin:4px 0 14px">Vai alla seduta ${S.prossima}</button>${cartaFatta(s)}<button class="w" id="modsed" data-s="${esc(s.id)}">Modifica questa seduta</button>${inDel(S)?`<p class="dim">Deload. ${perche(S)}</p>`:''}`}
 // Una seduta chiusa aperta da Progressi. ui.vs = quale, ui.bz = bozza delle serie mentre la si modifica.
 function vSeduta(s){const dove=dt(s.inizio,{weekday:'long',day:'numeric',month:'long'});
   if(ui.bz)return`<button class="txt" id="annmod" style="margin:-8px 0 4px">‹ Annulla</button><h2 style="margin-top:0">Modifica seduta ${s.tipo}, ${dt(s.inizio)}</h2>${eserciziDi(s).map(e=>{const L=ui.bz[e.id]||[],K=conKg(e);
@@ -333,7 +329,6 @@ function vCardio(){const x=ui.cf,seg=(k,V)=>`<div class="seg" style="grid-templa
 function cartaCardio(){const L=cardio();return`<div class="card"><div class="row sp"><h3>Corsa e camminata</h3><button id="cnuovo">Aggiungi</button></div>${L.slice(ui.tuttiC?0:-4).reverse().map(x=>`<button class="li ese" data-vc="${esc(x.id)}"><span class="nm">${dt(x.d,{weekday:'short',day:'numeric',month:'short'})}, ${x.t}<br><small class="dim">${cardioTxt(x)}</small></span><span class="dim">›</span></button>`).join('')}${L.length>4?`<button class="w" id="tuttiC">${ui.tuttiC?'Mostra solo le ultime':'Mostra tutte ('+L.length+')'}</button>`:''}</div>`}
 function vOggi(){
   if(ui.cf)return vCardio();
-  const fatta=appenaChiusa();if(fatta)return vFatta(fatta);
   const c=corrente(),GR=gruppi(lista(c.tipo,c.ciclo,c.inv)),es=GR.flat(),N=sigle(GR),tot=es.reduce((a,e)=>a+nser(e,c.del),0),f=e=>c.serie[e.id]?.length||0,fatte=es.reduce((a,e)=>a+f(e),0),att=!!c.id;
   const p=conta(es,e=>nser(e,c.del)),q=conta(es,f),v={};for(const m in p)v[m]=q[m]?.25+.75*Math.min(1,q[m]/p[m]):.1;
   const mancano=es.reduce((a,e)=>a+Math.max(0,nser(e,c.del)-f(e)),0);
@@ -561,7 +556,7 @@ app.addEventListener('click',ev=>{
     Object.keys(s.serie).length?scrivi(s):salva('sedute/'+s.id,null)}
   else if(b.id=='inv'){const s=aperta();if(s){s.inv=!s.inv;scrivi(s)}else ui.inv=!ui.inv;ui.aperto=null}
   else if(b.id=='chiudi'){const n=+D.n,fine=()=>{const s=JSON.parse(JSON.stringify(aperta())),c=st();const ut=Math.max(...Object.values(s.serie).flat().map(x=>x.t||0));s.fine=ut&&Date.now()-ut>36e5?ut:Date.now();scrivi(s);
-      if((s.blocco??c.blocco)==c.blocco)salva('stato/app',dopo(c,s,piano().cicli));ui.fatta=s.id;ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
+      if((s.blocco??c.blocco)==c.blocco)salva('stato/app',dopo(c,s,piano().cicli));ui.tipo=null;ui.aperto=null;ui.D={};ui.inv=false;ferma();sveglio();scrollTo(0,0);disegna(true)};
     return n?chiedi('Chiudere la seduta?',n==1?'Manca una serie.':`Mancano ${n} serie.`,'Chiudi',fine):fine()}
   else if(D.vs){ui.vs=D.vs;ui.bz=null;scrollTo(0,0)}
   else if(b.id=='indsed')ui.vs=null;
@@ -573,7 +568,6 @@ app.addEventListener('click',ev=>{
   else if(b.id=='salvamod'){const s=tutti('sedute')[ui.vs],q={},cat=catTutti();if(!s)return;for(const i in ui.bz)for(const[n,x]of ui.bz[i].entries()){const no=!(x.r>0)?'r':['bil','man','car','land'].includes(cat[i]?.t)&&!(x.kg>0)?'kg':0;if(no)return $(`b${no}-${i}-${n}`)?.focus();(q[i]??=[]).push(x)}
     if(!Object.keys(q).length)return chiedi('Eliminare la seduta?','Hai tolto tutte le serie.','Elimina',()=>{salva('sedute/'+ui.vs,null);ui.vs=ui.bz=null;disegna(true)});
     salva('sedute/'+ui.vs,{...s,serie:q});ui.bz=null;scrollTo(0,0)}
-  else if(b.id=='visto'){ui.fatta=null;scrollTo(0,0)}
   else if(b.id=='fadel'){salva('stato/app',deload(st()));ui.aperto=null;ui.D={}}
   else if(b.id=='norm'){salva('stato/app',normale(st()));ui.aperto=null;ui.D={}}
   else if(D.storia){ui.sx=D.storia;ui.sed=['A','B','C'].find(k=>piano().sedute[k].es.some(e=>e.id==ui.sx))||ui.sed;ui.pr='esercizi';ui.tutteE=false;if(vista()!='progressi'){location.hash='progressi';return}scrollTo(0,0)}

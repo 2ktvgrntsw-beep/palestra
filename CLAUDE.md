@@ -22,7 +22,7 @@
 - `stato.tecnica`: `{id: [{d, v:[{e: errore, c: correzione}], ok}]}`, dai video analizzati fuori dall'app; arriva da un file `tipo:"tecnica"` con `tecnica` nella stessa forma e si unisce per data.
 - `sedute.<id>`: `serie.<id esercizio>` = elenco di `{kg, r, rpe, t}`, più `a:'ez'` se fatta con l'EZ; `fine` nullo = seduta aperta.
 - Seduta chiusa: si apre da Progressi, Calendario (`ui.pr` resta `sedute`, `ui.vs`); la modifica lavora su una bozza (`ui.bz`) e non tocca `prossima` né il ciclo.
-- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo, file o "Copia per Claude". Si legge solo in Altro: niente avvisi di backup né di riposo in Oggi o a fine seduta, per scelta.
+- `palestra1-backup`: istante dell'ultimo backup riuscito su questo dispositivo, file o "Copia per Claude". Si legge solo in Altro: niente avvisi di backup né di riposo in Oggi o a fine seduta, per scelta. Chiusa la seduta, Oggi passa subito alla prossima senza pagina di riepilogo.
 - Se il carico previsto non si monta e il più vicino è molto più leggero, non si abbassa: `manca` e avviso sui dischi.
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.
