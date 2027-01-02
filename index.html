@@ -181,7 +181,7 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.31',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.32',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
@@ -646,14 +646,13 @@ let luce=null;
 async function sveglio(){try{if(aperta()&&!luce){luce=await navigator.wakeLock?.request('screen');luce?.addEventListener('release',()=>luce=null)}else if(!aperta()&&luce){await luce.release();luce=null}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){sveglio();tic()}});
 // Il suono è messo in coda sull'orologio audio appena parte il recupero: non dipende dai rallentamenti della pagina.
-// Tre bip brevi negli ultimi secondi e uno lungo alla fine. Su iPhone segue il tasto silenzioso e il volume.
+// Due note morbide, una volta sola, alla fine. Su iPhone segue il tasto silenzioso e il volume.
 let coda=[];
 function zitto(){for(const o of coda)try{o.stop();o.disconnect()}catch{}coda=[]}
-function accoda(){zitto();if(!T||T.s||ac?.state!='running')return;const f=(T.fine-Date.now())/1000;if(f<=0)return;
-  try{const c=ac.createDynamicsCompressor();c.connect(ac.destination);
-    for(const[x,d,hz]of[[-3,.12,1400],[-2,.12,1400],[-1,.12,1400],[0,.22,2100],[.3,.22,2100],[.6,.7,2100]]){if(f+x<0)continue;
-      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+f+x;o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.008);g.gain.setValueAtTime(.9,t+d-.02);g.gain.linearRampToValueAtTime(0,t+d);
-      o.connect(g).connect(c);o.start(t);o.stop(t+d);coda.push(o)}}catch{coda=[]}}
+// Note come una marimba: onda sinusoidale che si spegne da sola, più un'ottava leggera per farsi sentire dall'altoparlante del telefono.
+function note(c,t){const out=[];for(const[x,hz]of[[0,587],[.2,880]])for(const[k,v,d]of[[1,.34,1.1],[2,.08,.5]]){const o=c.createOscillator(),g=c.createGain(),a=t+x;
+  o.type='sine';o.frequency.value=hz*k;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v,a+.012);g.gain.exponentialRampToValueAtTime(.0005,a+d);o.connect(g).connect(c.destination);o.start(a);o.stop(a+d);out.push(o)}return out}
+function accoda(){zitto();if(!T||T.s||ac?.state!='running')return;const f=(T.fine-Date.now())/1000;if(f>0)try{coda=note(ac,ac.currentTime+f)}catch{coda=[]}}
 function suono(){try{if(ac&&!['running','suspended'].includes(ac.state)){ac.close?.()?.catch?.(()=>{});ac=null}ac??=new AudioContext();if(ac.state!='running')ac.resume().then(accoda,()=>{});}catch{}}
 // Il telefono sospende l'audio quando esci dall'app o arriva una chiamata: ogni tocco lo riattiva.
 for(const n of['click','touchend'])document.addEventListener(n,()=>{if((T||aperta())&&ac?.state!='running')suono()},{capture:true,passive:true});
