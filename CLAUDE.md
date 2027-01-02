@@ -8,7 +8,7 @@
 ## Struttura
 - `index.html`: tutta l'app. Le regole di progressione stanno tra `/*CORE*/` e `/*END*/`.
 - `sw.js`: uso senza rete. Se aggiungi un file, mettilo in `FILE` e aumenta la versione della cache.
-- Dopo ogni modifica alla progressione: `node test/progressione.js`; a settimana e spesa (tra `/*SPESA` e `/*FINE*/`): `node test/spesa.js`.
+- Dopo ogni modifica alla progressione: `node test/progressione.js`; alla spesa (tra `/*SPESA` e `/*FINE*/`): `node test/spesa.js`.
 - A ogni modifica visibile aumenta `VERSIONE` in `index.html` e la cache in `sw.js`.
 
 ## Dati (localStorage, chiave `palestra1`)
@@ -27,7 +27,7 @@
 - La progressione guarda solo le sedute dello stesso `blocco`: in un blocco nuovo valgono i `kg` della scheda, o un carico più alto già retto nel deload dello stesso blocco (`partenza`).
 - `test.<data>`, `misure.<data>`.
 - `cardio.<id>` (id = `c` + istante): `{d, t:'corsa'|'camminata', min, km, fc, f:'facile'|'media'|'dura'}`, scritto a mano dai numeri dell'orologio (un'app web non legge Salute). Non conta nella progressione; una corsa dura oggi o ieri dà solo un avviso (`corsaDura`). `ui.cf` = modulo aperto.
-- `dieta.attuale`: piano del nutrizionista, solo da consultare: struttura descritta sopra `vDieta`. Arriva da un file `tipo:"dieta"`, mai dal repository. Quantità e alimenti si copiano dal piano, non si inventano né si correggono. `dieta.attuale.spesa` (facoltativo, senza il campo Settimana e Spesa non compaiono): piatti costruiti sul piano, con ingredienti `[nome, quantità, unità, reparto]`; ciò che nel piano non c'è ha `nuovo:1`, si vede "da confermare" (dal nutrizionista) e non entra mai nella settimana proposta. `dieta.spesa`: scelte, spunte e porzioni (`p`, 1 = solo io) dell'utente, non si tocca importando una dieta. Un file `tipo:"dieta"` con solo `attuale.spesa`, senza `pasti`, aggiunge i piatti al piano esistente. Muscoli non è nella barra: si apre da Progressi, Corpo (`#muscoli`).
+- `dieta.attuale`: piano del nutrizionista, solo da consultare: struttura descritta sopra `vDieta`. Arriva da un file `tipo:"dieta"`, mai dal repository. Quantità e alimenti si copiano dal piano, non si inventano né si correggono. `dieta.attuale.spesa` (facoltativo, senza il campo si vede solo il piano): piatti costruiti sul piano, con ingredienti `[nome, quantità, unità, reparto]`; ciò che nel piano non c'è ha `nuovo:1`, si vede "da confermare" (dal nutrizionista). Dieta mostra solo i piatti possibili per pasto e la spesa di quelli scelti con +: niente pianificazione della settimana, per scelta (`tot` e `vari` non si leggono più). `dieta.spesa`: scelte, spunte e porzioni (`p`, 1 = solo io) dell'utente, non si tocca importando una dieta. Un file `tipo:"dieta"` con solo `attuale.spesa`, senza `pasti`, aggiunge i piatti al piano esistente. Muscoli non è nella barra: si apre da Progressi, Corpo (`#muscoli`).
 - File importabili: `{"app":"palestra","tipo":"scheda"|"backup"|"attrezzi"|"tecnica"|"dieta", ...}`.
 
 ## Regole da non rompere
