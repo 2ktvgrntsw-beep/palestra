@@ -91,6 +91,7 @@ button.w+.li,.tt{margin-top:16px}.ob{color:var(--dim);margin:2px 0 0;font-size:1
 .ese{width:100%;background:none;border-radius:0;text-align:left;font-weight:500;gap:10px;line-height:1.35}.ese .nm{flex:1}.ese .de{flex:none;font-size:15px;font-weight:600}.ese small{font-weight:400}
 .abc.q{grid-template-columns:repeat(4,minmax(0,1fr))}.abc svg{width:26px;height:26px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;align-items:end}
 .dgg{display:grid;gap:6px;margin:10px 0 12px}.die h4{margin:8px 0 2px;font:600 14px/1.4 Barlow,sans-serif;color:var(--gold)}.die ul{list-style:none;margin:0;padding:0}.die li{padding:8px 0;border-top:1px solid var(--line);line-height:1.4;font-size:15px}.die li b{font-size:16px}.die p{margin:0 0 6px;font-size:15px;line-height:1.4}.die ul+p{margin-top:8px}.mx{color:var(--bad)}
+.svt{margin:12px 0 2px}.svr{display:grid;grid-template-columns:minmax(0,1fr) 44px 32px 44px;gap:6px;align-items:center;padding:3px 0}.svr>b{text-align:center}.svr button{padding:8px 10px}.svr button:disabled{opacity:.35}.spu{display:flex;align-items:center;gap:12px;width:100%;background:none;border-top:1px solid var(--line);border-radius:0;padding:9px 0;text-align:left;font-weight:500;line-height:1.3}.spe{padding-bottom:4px}.spe h3{margin-bottom:8px}.spu i{flex:none;width:22px;height:22px;border:2px solid var(--dim);border-radius:7px}.spu span{flex:1}.spu b{white-space:nowrap;color:var(--gold);font-weight:600}.spu[aria-pressed=true]{opacity:.45}.spu[aria-pressed=true] span{text-decoration:line-through}.spu[aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
 .mis{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px}.li.ms{padding:0}.li.ms span{flex:1}.li.ms button{min-width:44px;color:var(--dim)}
 .fat .li{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.fat .nu{font-style:normal;flex:none}.fat .li>div{flex:1}.fat .row{margin-bottom:8px}.fat b{line-height:1.3;display:block}.fat p{margin:1px 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;font-size:15px;line-height:1.35}.pross{margin-left:auto;font-weight:600}
 .sto{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;line-height:1.35}.card>h3+.sto{margin-top:10px}.sto p{margin:0}.sto b{font-weight:600}.sto .da{color:var(--dim)}.sto .de{font-size:15px;font-weight:600}.sto .su{color:var(--bad)}
@@ -181,11 +182,11 @@ const dt=(t,o={day:'numeric',month:'short'})=>new Date(typeof t=='string'?t+'T12
 const LS={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},s(k,v){try{const j=JSON.stringify(v);localStorage.setItem(k,j);return localStorage.getItem(k)===j}catch{return false}}};
 
 /* --- dati: tutto sul dispositivo, chiave palestra1 --- */
-const VERSIONE='1.33',COL=['piano','stato','sedute','test','misure','cardio','dieta'];
+const VERSIONE='1.34',COL=['piano','stato','sedute','test','misure','cardio','dieta','spesa'];
 let dati=LS.g('palestra1',{}),salvato=true;
 const tutti=c=>dati[c]||{};
 function salva(p,d){const[c,i]=p.split('/');dati[c]={...(dati[c]||{})};if(d===null)delete dati[c][i];else dati[c][i]=d;salvato=LS.s('palestra1',dati);stato()}
-function stato(){const e=$('stato');if(e){e.textContent=salvato?'':'Il telefono non riesce a salvare: fai subito un backup da Scheda';e.style.color='var(--bad)'}}
+function stato(){const e=$('stato');if(e){e.textContent=salvato?'':'Il telefono non riesce a salvare: fai subito un backup da Altro';e.style.color='var(--bad)'}}
 
 /* --- stato dell'interfaccia --- */
 const ui=Object.assign({tipo:null,aperto:null,D:{},per:'ciclo',mus:null,inv:false,sed:'A'},LS.g('palestra1-ui',{}));
@@ -504,16 +505,33 @@ function vDieta(){const D=tutti('dieta').attuale;if(!D)return`<div id="stato"></
   const si=b=>!b.se||b.se==(all?'all':'rip')||b.se==(fes?'fes':'fer'),righe=L=>L.map(o=>`<li><b>${esc(o.n)}</b>${o.m?` <small class="mx">${esc(o.m)}</small>`:''}${o.q?`<br>${esc(o.q)}`:''}${o.x?`<br><small class="dim">${esc(o.x)}</small>`:''}</li>`).join('');
   const due=(k,V,x)=>`<div class="seg" style="grid-template-columns:1fr 1fr;margin:0">${V.map(([v,n])=>`<button id="${k}${v}" data-dg="${k}|${v}" aria-pressed="${!!v==x}">${n}</button>`).join('')}</div>`;
   const pasto=x=>{const B=x.b.filter(si),op=x.id==ap;return`<section class="es"><button id="dp-${x.id}" data-dp="${x.id}" aria-expanded="${op}"><h3><strong>${esc(x.n)}</strong><span>${op?'':'›'}</span></h3>${op?'':`<span class="dim">${esc(B.flatMap(b=>b.v||[]).map(o=>o.n).slice(0,4).join(', '))}</span>`}</button>${op?`<div class="corpo die">${(x.prima||[]).map(t=>`<p>${esc(t)}</p>`).join('')}${B.map(b=>{const L=b.v||D.pasti.find(y=>y.id==b.da)?.b.flatMap(z=>z.v||[])||[];return`${b.t||L.length>1?`<h4>${esc(b.t||'Una a scelta')}</h4>`:''}<ul>${righe(L)}</ul>`}).join('')}${(x.dopo||[]).map(t=>`<p><b>+</b> ${esc(t)}</p>`).join('')}${x.nota?`<p class="dim"><small>${esc(x.nota)}</small></p>`:''}</div>`:''}</section>`};
-  return`<div id="stato"></div><h1>Dieta</h1><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="dgg">${due('da',[[1,'Allenamento'],['','Riposo']],all)}${due('df',[['','Lun-Ven'],[1,'Sab-Dom']],fes)}</div>${D.pasti.map(pasto).join('')}</div>
+  return`<div id="stato"></div><h1>Dieta</h1><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))"><div style="position:static"><div class="dgg">${due('da',[[1,'Allenamento'],['','Riposo']],all)}${due('df',[['','Lun-Ven'],[1,'Sab-Dom']],fes)}</div>${D.pasti.map(pasto).join('')}${pianoSpesa()?'<button class="w" id="aspesa" style="margin-top:4px">Lista della spesa</button>':''}</div>
   <div><h2 style="margin-top:14px">Regole</h2><div class="card reg">${(D.regole||[]).map(t=>`<details><summary>${esc(t.t)}</summary><ul>${t.v.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`).join('')}</div>${D.dal?`<p class="dim"><small>Piano del ${dt(D.dal,{day:'numeric',month:'long',year:'numeric'})}</small></p>`:''}</div></div>`}
-const V={oggi:vOggi,dieta:vDieta,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
+/* --- Spesa: dalle quantità della dieta. dieta.attuale.spesa = {reparti:[nome], gruppi:[{n, tot: volte a settimana, v:[{id, n, x: volte proposte, i:[[reparto, nome, quantità, unità]]}]}], fissi:[{id, x, i}]}
+   spesa.attuale = {v:{id: volte}, p: quante porzioni (1 = solo io), ok:{nome: 1} già presi, altro:[nome]} */
+const spesa=()=>({v:{},p:1,ok:{},altro:[],...tutti('spesa').attuale}),pianoSpesa=()=>{const x=tutti('dieta').attuale?.spesa;return Array.isArray(x?.gruppi)&&Array.isArray(x.reparti)?x:null};
+const salvaSpesa=x=>salva('spesa/attuale',x),UNO={fette:'fetta',vasetti:'vasetto',porzioni:'porzione',quadretti:'quadretto'};
+const qta=(q,u)=>{if(u=='g'||u=='ml'){q=Math.ceil(q/10-1e-9)*10;return q>=1000?nf(q/1000,2)+(u=='g'?' kg':' l'):q+' '+u}q=Math.ceil(q-1e-9);return q+' '+(q==1&&UNO[u]||u)};
+function listaSpesa(){const P=pianoSpesa(),X=spesa(),R={};for(const v of[...P.gruppi.flatMap(g=>g.v),...(P.fissi||[])]){const n=(P.fissi||[]).includes(v)?v.x:X.v[v.id]??v.x;if(n>0)for(const[r,k,q,u]of v.i){const y=(R[k]??={r,k,q:{}});y.q[u]=(y.q[u]||0)+q*n*X.p}}
+  const L=Object.values(R).map(y=>({r:y.r,k:y.k,q:Object.entries(y.q).map(([u,q])=>qta(q,u)).join(' + ')}));return[...P.reparti,...new Set(L.map(y=>y.r).filter(r=>!P.reparti.includes(r)))].map(r=>({r,L:L.filter(y=>y.r==r)})).concat({r:'Altro',L:X.altro.map(k=>({r:'Altro',k,q:''}))}).filter(g=>g.L.length)}
+function vSpesa(){const P=pianoSpesa();if(!P)return vDieta();const X=spesa(),G=listaSpesa(),tot=G.flatMap(g=>g.L),no=tot.filter(y=>!X.ok[y.k]).length;
+  return`<div id="stato"></div><button class="txt" id="sind" style="margin:-8px 0 4px">‹ Dieta</button><h1>Spesa</h1><p class="dim">Una settimana, ${no?no==1?'manca 1 cosa':'mancano '+no+' cose':'tutto preso'}.</p>
+  <div class="seg quattro" style="margin:10px 0">${[[1,'Solo io'],[1.5,'Io + ½'],[1.75,'Io + ¾'],[2,'In due']].map(([x,n])=>`<button id="sp${x*100}" data-sper="${x}" aria-pressed="${X.p==x}">${n}</button>`).join('')}</div>
+  <div class="card reg"><details id="sv" ${ui.sv?'open':''}><summary>Quante volte</summary>${P.gruppi.map(g=>{const n=g.v.reduce((t,v)=>t+(X.v[v.id]??v.x),0);return`<div class="row sp svt"><b>${esc(g.n)}</b><small style="color:var(${n==g.tot?'--dim':'--gold'})">${n} di ${g.tot}</small></div>${g.v.map(v=>{const q=X.v[v.id]??v.x;return`<div class="svr"><span>${esc(v.n)}</span><button id="sm-${v.id}" data-svo="${v.id}|${q-1}" ${q?'':'disabled'} aria-label="${esc(v.n)}, una in meno">−</button><b>${q}</b><button id="sq-${v.id}" data-svo="${v.id}|${q+1}" aria-label="${esc(v.n)}, una in più">+</button></div>`}).join('')}`}).join('')}</details></div>
+  ${G.map(g=>`<div class="card spe"><h3>${esc(g.r)}</h3>${g.L.map(y=>`<button class="spu" data-sok="${esc(y.k)}" aria-pressed="${!!X.ok[y.k]}"><i></i><span>${esc(y.k)}</span><b>${y.q}</b></button>`).join('')}</div>`).join('')}
+  <form id="fsp" class="svr" style="grid-template-columns:minmax(0,1fr) auto"><input id="salt" maxlength="60" placeholder="Altro da comprare" aria-label="Altro da comprare"><button>Aggiungi</button></form>
+  <button class="hot w" id="scond" style="margin-top:12px" ${no?'':'disabled'}>Condividi</button><button class="w" id="snuova" style="margin-top:10px">Nuova spesa</button>`}
+async function condividiSpesa(b){const X=spesa(),t=listaSpesa().flatMap(g=>g.L).filter(y=>!X.ok[y.k]).map(y=>y.k+(y.q?', '+y.q:'')).join('\n');
+  if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}
+  try{await navigator.clipboard.writeText(t);b.textContent='Copiata'}catch{b.textContent='Riprova'}}
+const V={oggi:vOggi,dieta:vDieta,spesa:vSpesa,muscoli:vMuscoli,progressi:vProgressi,scheda:vScheda,altro:vAltro};
 const vista=()=>V[location.hash.slice(1)]?location.hash.slice(1):'oggi';
 function disegna(forza){
   if(!piano()){const casa=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
     app.innerHTML=`<h1>Porta qui la tua scheda</h1>${figura({})}<p>${casa?'Scegli il file della scheda o un backup. Resta solo su questo dispositivo.':'Prima aggiungi l’app alla schermata Home e aprila da lì: i dati di questa pagina e quelli dell’app installata sono separati.'}</p><button class="${casa?'hot ':''}w" id="imp">Importa il file della scheda</button>`;return}
   const a=document.activeElement;if(!forza&&a?.matches?.('input,select')&&app.contains(a)){sporco=true;return}
   sporco=false;const id=a?.id;app.innerHTML=V[vista()]();stato();if(vista()=='progressi')grafici();
-  for(const n of document.querySelectorAll('nav a'))n.hash.slice(1)==(vista()=='muscoli'?'progressi':vista())?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');
+  for(const n of document.querySelectorAll('nav a'))n.hash.slice(1)==({muscoli:'progressi',spesa:'dieta'}[vista()]||vista())?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');
   if(id&&$(id)&&app.contains($(id)))$(id).focus({preventScroll:true});LS.s('palestra1-ui',ui)}
 function chiedi(t,m,si,fn){$('dt').textContent=t;$('dm').textContent=m;$('dy').textContent=si;$('dy').onclick=()=>{$('dlg').close();fn()};$('dlg').showModal()}
 $('dn').onclick=()=>$('dlg').close();
@@ -573,6 +591,13 @@ app.addEventListener('click',ev=>{
   else if(b.id=='indietro'){const i=ui.sx;ui.sx=null;disegna(true);$('se-'+i)?.scrollIntoView({block:'center'});return}
   else if(D.mt)ui.mt=D.mt;
   else if(D.sp)ui.sp=D.sp;
+  else if(b.id=='aspesa'){location.hash='spesa';return}
+  else if(b.id=='sind'){location.hash='dieta';return}
+  else if(D.sper)salvaSpesa({...spesa(),p:+D.sper});
+  else if(D.svo){const[i,n]=D.svo.split('|'),X=spesa();salvaSpesa({...X,v:{...X.v,[i]:Math.max(0,+n)}})}
+  else if(D.sok!=null){const X=spesa(),ok={...X.ok};ok[D.sok]?delete ok[D.sok]:ok[D.sok]=1;salvaSpesa({...X,ok})}
+  else if(b.id=='scond')return condividiSpesa(b);
+  else if(b.id=='snuova')return chiedi('Nuova spesa?','Toglie le spunte e le cose aggiunte già prese.','Ricomincia',()=>{const X=spesa();salvaSpesa({...X,ok:{},altro:X.altro.filter(k=>!X.ok[k])});disegna(true);scrollTo(0,0)});
   else if(b.id=='vmus'){location.hash='muscoli';return}
   else if(b.id=='mcorpo'){ui.pr='corpo';location.hash='progressi';return}
   else if(D.dp!=null)ui.dp=b.getAttribute('aria-expanded')=='true'?'':D.dp;
@@ -595,13 +620,14 @@ app.addEventListener('click',ev=>{
 app.addEventListener('input',e=>{const cf=e.target.dataset?.cf;if(cf&&ui.cf){ui.cf[cf]=e.target.value;LS.s('palestra1-ui',ui);return}const z=e.target.dataset?.bz;if(z&&ui.bz){const[i,n,k]=z.split('|');ui.bz[i][n][k]=+e.target.value||0;LS.s('palestra1-ui',ui);return}const c=e.target.dataset?.campo;if(c){const[i,k]=c.split('|');(ui.D[i]??={})[k]=e.target.value;if(k=='kg'&&$('di-'+i))$('di-'+i).innerHTML=dischi(catalogo()[i],+e.target.value||0);LS.s('palestra1-ui',ui)}});
 app.addEventListener('change',e=>{if(e.target.form?.id=='fs'){const S=st(),d=!!$('sde').value;salva('stato/app',{...(d==inDel(S)?S:d?deload(S):normale(S)),prossima:$('spr').value});ui.tipo=null;ui.aperto=null;ui.D={}}});
 // Aperto o chiuso resta così anche quando la pagina si ridisegna.
-app.addEventListener('toggle',e=>{if(e.target.id=='mo'&&innerWidth<860){ui.mo=e.target.open;LS.s('palestra1-ui',ui)}},true);
+app.addEventListener('toggle',e=>{if(e.target.id=='mo'&&innerWidth<860){ui.mo=e.target.open;LS.s('palestra1-ui',ui)}if(e.target.id=='sv')ui.sv=e.target.open},true);
 app.addEventListener('focusin',e=>{if(e.target.dataset?.campo||e.target.matches?.('input[data-bz]'))e.target.select()});
 app.addEventListener('focusout',()=>setTimeout(()=>sporco&&disegna(),0));
 app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id,n=i=>parseFloat($(i).value)||null,og=giorno(Date.now());
   if(f=='fm'){const m={data:og,...(tutti('misure')[og]||{})};if(n('mp'))m.peso=n('mp');if(n('mv'))m.vita=n('mv');if(!n('mp')&&!n('mv'))return;salva('misure/'+og,m)}
   if(f=='fc'){const x=ui.cf,m=n('c-min');if(!(m>0)){$('c-min').focus();return}
     const v={d:x.d&&x.d<=og?x.d:og,t:x.t,min:m,f:x.f};if(n('c-km')>0)v.km=n('c-km');if(n('c-fc')>0)v.fc=n('c-fc');salva('cardio/'+(x.id||'c'+Date.now()),v);ui.cf=null;scrollTo(0,0)}
+  if(f=='fsp'){const k=$('salt').value.trim(),X=spesa();if(!k)return;if(!listaSpesa().some(g=>g.L.some(y=>y.k.toLowerCase()==k.toLowerCase())))salvaSpesa({...X,altro:[...X.altro,k]})}
   if(f=='ft'){const t={data:og};p_().forEach((x,i)=>{if(n('t'+i))t[x.id]={kg:x.kg,r:n('t'+i),rpe:9}});if(Object.keys(t).length<2)return;salva('test/'+og,t)}
   
   document.activeElement?.blur();disegna(true)});
